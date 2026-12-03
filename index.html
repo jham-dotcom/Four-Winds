@@ -1,0 +1,900 @@
+<title>Joker's Table</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&text=%E4%B8%80%E4%BA%8C%E4%B8%89%E5%9B%9B%E4%BA%94%E5%85%AD%E4%B8%83%E5%85%AB%E4%B9%9D%E8%90%AC%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97%E4%B8%AD%E7%99%BC&display=swap">
+<style>
+/* Layout: felt table (opponent's two hands on top, discards in the middle, your two hand areas and rack below), paper hand card at the side; stacks on phones. Single dark card-room look. */
+:root{
+  --felt:#13303c; --felt-2:#0e2530; --felt-line:#24495a;
+  --brass:#e3b354; --brass-dim:#a5823f;
+  --text:#eaf1f3; --muted:#93acb7;
+  --ivory:#fbf6e9; --ivory-2:#eee3c8; --tile-side:#7b2d3b;
+  --ink:#1c1d22; --paper:#f4eedf; --paper-line:#d8cdb3; --paper-muted:#6b6555;
+  --dot:#1f5ea8; --bam:#18774a; --crak:#c0352f; --joker:#6a3a9c; --flower:#c03f7a;
+  --va:#c0352f; --vb:#18774a; --vc:#1f5ea8;
+  --good:#5ccf8e; --bad:#ff8a7a;
+  --display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{background:var(--felt-2);color:var(--text);font-family:var(--body)}
+*{box-sizing:border-box}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:.55em 1em;background:var(--felt-line);color:var(--text);font-weight:600}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:focus-visible,.tile:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--brass);color:#2a1d05}
+button.hot{background:var(--crak);color:#fff}
+button.ready{background:var(--good);color:#06301b}
+.app{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 24px;max-width:1440px;margin:0 auto}
+header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-bottom:12px}
+header h1{font-family:var(--display);font-weight:800;font-size:1.6rem;margin:0;letter-spacing:-.01em;color:var(--brass)}
+header h1 span{color:var(--text);font-weight:500;font-size:.95rem;margin-left:.5em;letter-spacing:0}
+.hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-variant-numeric:tabular-nums;font-size:.85rem}
+.hud span{background:var(--felt);border:1px solid var(--felt-line);border-radius:999px;padding:3px 11px}
+.hud .clock{font-family:var(--display);font-weight:700;font-size:1rem;color:var(--brass)}
+.hud .clock.low{color:var(--bad)}
+.ctrls{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.ctrls button{font-size:.85rem;padding:.45em .8em}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:1020px){.layout{grid-template-columns:minmax(0,1fr)}}
+.table{background:radial-gradient(120% 90% at 50% 40%,#1a4252 0%,var(--felt) 55%,var(--felt-2) 100%);border:1px solid var(--felt-line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:.92rem;flex-wrap:wrap}
+.tag{font-family:var(--display);font-weight:700;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;background:var(--felt-line);color:var(--brass);border-radius:5px;padding:1px 7px}
+.tag.home{background:var(--brass);color:#2a1d05}
+.count{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:400}
+.opp{background:rgba(0,0,0,.18);border:1px solid var(--felt-line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.opp.active{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
+.backs{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.back{width:10px;height:15px;border-radius:2px;background:linear-gradient(var(--tile-side),#5a1f2a);box-shadow:0 1px 0 #3c121a}
+.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.areas{grid-template-columns:minmax(0,1fr)}}
+.area{border:1px dashed var(--felt-line);border-radius:10px;padding:6px 8px;min-height:44px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.area.decl{border-style:solid;border-color:var(--good);background:rgba(92,207,142,.08)}
+.alabel{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.alabel b{color:var(--good);letter-spacing:0;text-transform:none;font-size:.8rem}
+.exps{display:flex;flex-wrap:wrap;gap:6px}
+.exp{display:flex;gap:1px;padding:2px;border-radius:6px;background:rgba(227,179,84,.10)}
+.empty{font-size:.78rem;color:var(--muted)}
+.center{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:560px){.center{grid-template-columns:minmax(0,1fr)}}
+.lastbox{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:120px;padding:10px;border:1px dashed var(--felt-line);border-radius:12px}
+.lastbox .lbl{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lastbox .tile{--w:46px}
+.small{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center}
+.statuscol{display:flex;flex-direction:column;gap:8px;min-width:0}
+.status{font-family:var(--display);font-weight:700;font-size:1.15rem;text-wrap:balance}
+.log{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.pool{display:flex;flex-wrap:wrap;gap:2px;max-height:150px;overflow-y:auto;padding:6px;background:rgba(0,0,0,.15);border-radius:10px;min-height:40px}
+.pool:empty::after{content:"Discards land here.";font-size:.8rem;color:var(--muted)}
+.me{container-type:inline-size;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--felt-line);padding-top:12px}
+.rack{--tw:clamp(26px,calc((100cqi - 40px) / 14.4),56px);display:flex;flex-wrap:wrap;gap:3px;row-gap:12px;padding:12px 8px 10px;background:linear-gradient(#3a1d16,#2a130e);border-radius:10px;box-shadow:inset 0 -6px 0 #1b0c08;min-height:60px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{font-size:.85rem;color:var(--muted)}
+.claim{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(227,179,84,.12);border:1px solid var(--brass-dim);border-radius:10px;padding:8px 10px}
+.claim strong{font-family:var(--display)}
+
+/* tiles */
+.tile{--w:var(--tw,34px);position:relative;width:var(--w);height:calc(var(--w) * 1.36);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--ivory),var(--ivory-2));border-radius:calc(var(--w) * .13);box-shadow:0 calc(var(--w) * .07) 0 var(--tile-side),0 calc(var(--w) * .09) 2px rgba(0,0,0,.4);color:var(--ink);user-select:none;flex:none;transition:transform .12s ease}
+.tile svg{width:100%;height:100%;display:block;overflow:visible}
+.tile .cjk{font-family:"Noto Serif SC","Songti SC","SimSun","Noto Serif CJK SC",serif;font-weight:700}
+.tile .ixt{font-family:var(--display);font-weight:800}
+.tile .sm{display:none}
+.tile.mini .full,.tile.tiny .full{display:none}
+.tile.mini .sm,.tile.tiny .sm{display:inline}
+.rack .tile{touch-action:none}
+.tile.dragging{opacity:.25}
+.ghost{position:fixed;pointer-events:none;z-index:60;transform:translate(-50%,-60%) rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.rack .tile.gap-before{box-shadow:-5px 0 0 -1px var(--brass),0 calc(var(--w) * .07) 0 var(--tile-side)}
+.tile b{font-family:var(--display);font-weight:800;font-size:calc(var(--w) * .56);line-height:1}
+.tile i{font-style:normal;font-weight:600;font-size:max(7px,calc(var(--w) * .19));letter-spacing:.04em;text-transform:uppercase;line-height:1.2;opacity:.85}
+.tile.dot b,.tile.dot i{color:var(--dot)} .tile.bam b,.tile.bam i{color:var(--bam)} .tile.crak b,.tile.crak i{color:var(--crak)}
+.tile.wind b{color:var(--ink)} .tile.flower b,.tile.flower i{color:var(--flower)}
+.tile.joker{background:linear-gradient(160deg,#fff9e8,#efd99c)} .tile.joker b,.tile.joker i{color:var(--joker)}
+.tile.soap b{border:2px solid var(--dot);border-radius:4px;padding:0 .14em;font-size:calc(var(--w) * .44)}
+.tile.mini{--w:24px} .tile.mini i{display:none}
+.tile.tiny{--w:19px} .tile.tiny i{display:none}
+.rack .tile{cursor:pointer}
+.tile.sel{transform:translateY(-9px);box-shadow:0 0 0 2px var(--brass),0 calc(var(--w) * .07) 0 var(--tile-side)}
+.tile.fresh::after{content:"";position:absolute;top:-5px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2px var(--felt-2)}
+.tile.dead{opacity:.45}
+.tile.swap{cursor:pointer;box-shadow:0 0 0 2px var(--good),0 2px 0 var(--tile-side);animation:pulse 1.2s ease-in-out infinite}
+.tile.miss{opacity:.28;filter:grayscale(.5)}
+.tile.asjoker::before{content:"J";position:absolute;top:0;left:2px;font-size:8px;font-weight:800;color:var(--joker)}
+.pool .tile.latest{box-shadow:0 0 0 2px var(--brass)}
+@keyframes pulse{50%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile.swap{animation:none}}
+
+/* side */
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--paper);color:var(--ink);border-radius:14px;padding:14px;min-width:0}
+.panel h2{font-family:var(--display);font-weight:800;font-size:1.05rem;margin:0 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel h2 small{font-family:var(--body);font-weight:500;font-size:.75rem;color:var(--paper-muted)}
+.panel h2 label{margin-left:auto;font-family:var(--body);font-size:.78rem;font-weight:500;display:flex;gap:4px;align-items:center}
+.sub{font-family:var(--display);font-weight:700;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--paper-muted);margin:6px 0 2px}
+.near{display:flex;flex-direction:column;gap:10px}
+.nearrow{display:flex;flex-direction:column;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--paper-line)}
+.nearrow:last-child{border-bottom:0;padding-bottom:0}
+.nearmeta{display:flex;gap:8px;font-size:.8rem;align-items:baseline}
+.need{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.need.zero{color:var(--bam)}
+.neargroups{display:flex;flex-wrap:wrap;gap:5px}
+.ng{display:flex;gap:1px}
+.cardsec{font-family:var(--display);font-weight:700;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--paper-muted);padding:10px 0 4px;border-bottom:1px solid var(--paper-line)}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;padding:6px 4px;border-bottom:1px dashed var(--paper-line);align-items:baseline}
+.crow.hl{background:#fbe8b8;border-radius:6px}
+.pat{font-family:var(--display);font-weight:700;font-size:1.02rem;letter-spacing:.04em;display:flex;flex-wrap:wrap;gap:0 .55em;min-width:0}
+.pat .va{color:var(--va)} .pat .vb{color:var(--vb)} .pat .vc{color:var(--vc)} .pat .vn{color:var(--ink)}
+.cnote{grid-column:1/-1;font-size:.75rem;color:var(--paper-muted)}
+.cx{font-size:.72rem;font-weight:700;border:1px solid #8a826d;border-radius:4px;padding:0 4px;color:#5b5444}
+.cv{font-weight:700;font-variant-numeric:tabular-nums;font-size:.9rem}
+.legend{font-size:.75rem;color:var(--paper-muted);line-height:1.45}
+
+/* modal */
+[hidden]{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(6,16,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.sheet{background:var(--paper);color:var(--ink);border-radius:16px;max-width:660px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+.sheet h2{font-family:var(--display);font-weight:800;margin:0 0 6px;font-size:1.5rem;text-wrap:balance}
+.sheet h3{font-family:var(--display);margin:16px 0 6px;font-size:1rem}
+.sheet p,.sheet li{line-height:1.5;font-size:.92rem;max-width:65ch}
+.sheet ul{padding-left:1.2em;margin:4px 0}
+.sheet .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sheet table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem;width:100%}
+.sheet td{padding:4px 10px 4px 0;border-bottom:1px solid var(--paper-line);vertical-align:top}
+.sheet td.n{text-align:right;white-space:nowrap}
+.sheet .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.sheet button{background:#2a3b42;color:#fff}
+.sheet button.primary{background:var(--brass);color:#2a1d05}
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.choice button{background:#fff;color:var(--ink);border:2px solid var(--paper-line);text-align:left;display:flex;flex-direction:column;gap:2px;padding:.6em .8em}
+.choice button small{font-weight:400;font-size:.78rem;color:var(--paper-muted)}
+.choice button[aria-pressed="true"]{border-color:var(--ink);background:#fbe8b8}
+.record{font-size:.82rem;color:var(--paper-muted)}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <h1>Joker's Table <span>two-hand mahjong practice</span></h1>
+    <div class="hud" id="hud"></div>
+    <div class="ctrls">
+      <button id="speedBtn" type="button">Speed: normal</button>
+      <button id="rulesBtn" type="button">How to play</button>
+      <button id="newBtn" type="button">New round</button>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="table" aria-label="Table">
+      <div class="opp" id="opp"></div>
+      <div class="center">
+        <div class="lastbox"><span class="lbl">Last discard</span><div id="lastTile"></div><span class="small" id="wallinfo"></span></div>
+        <div class="statuscol">
+          <div class="status" id="status" aria-live="polite"></div>
+          <div class="log" id="log"></div>
+          <div class="pool" id="pool"></div>
+        </div>
+      </div>
+      <div class="me">
+        <div class="who" id="mehead"></div>
+        <div class="areas" id="myareas"></div>
+        <div class="rack" id="rack"></div>
+        <div class="claim" id="claim" hidden></div>
+        <div class="actions" id="actions"></div>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="panel" id="hintPanel"><h2>Coach <small>best two hands for your tiles</small><label><input type="checkbox" id="hintsBox" checked> Show</label></h2><div class="near" id="near"></div></div>
+      <div class="panel"><h2>Hand card <small>house list</small></h2>
+        <div class="legend">Each color is a different suit, so red, green and blue mean three different suits of your choice. F flower, D dragon matching its suit, 0 Soap (white dragon) as a zero, NEWS winds. C means concealed: no exposures in that hand. Numbers on run and like-number lines can be any numbers that fit.</div>
+        <div id="card"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+(function(){
+"use strict";
+/* ================= tiles ================= */
+const SUITS=['B','C','D'];
+const SUIT_NAME={B:'Bam',C:'Crak',D:'Dot'};
+const DRAGON_OF={C:'R',B:'G',D:'Z'};
+const WIND_NAME={N:'North',E:'East',W:'West',S:'South'};
+const ALL_KINDS=[];for(const s of SUITS)for(let n=1;n<=9;n++)ALL_KINDS.push(n+s);ALL_KINDS.push('N','E','W','S','R','G','Z','F','J');
+const SUPPLY=Object.fromEntries(ALL_KINDS.map(t=>[t,(t==='F'||t==='J')?8:4]));
+function tileName(t){
+  if(t==='J')return'Joker'; if(t==='F')return'Flower';
+  if(t==='R')return'Red Dragon'; if(t==='G')return'Green Dragon'; if(t==='Z')return'Soap';
+  if(WIND_NAME[t])return WIND_NAME[t];
+  return t[0]+' '+SUIT_NAME[t[1]];
+}
+function sortKey(t){
+  if(t==='J')return 900; if(t==='F')return 800;
+  const d={R:701,G:702,Z:703}; if(d[t])return d[t];
+  const w={N:601,E:602,W:603,S:604}; if(w[t])return w[t];
+  return {B:100,C:300,D:500}[t[1]]+(+t[0]);
+}
+function buildWall(){
+  const w=[];for(const t of ALL_KINDS)for(let k=0;k<SUPPLY[t];k++)w.push(t);
+  for(let i=w.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[w[i],w[j]]=[w[j],w[i]];}
+  return w;
+}
+const CN_NUM=['','一','二','三','四','五','六','七','八','九'];
+const CN_WIND={N:'北',E:'東',W:'西',S:'南'};
+const C_DOT='#1f5ea8',C_BAM='#18774a',C_CRAK='#c0352f',C_INK='#1c2433';
+const DOT_POS={1:[[30,44]],2:[[30,27],[30,61]],3:[[16,24],[30,44],[44,64]],4:[[18,28],[42,28],[18,60],[42,60]],5:[[17,24],[43,24],[30,44],[17,64],[43,64]],
+ 6:[[19,22],[41,22],[19,44],[41,44],[19,66],[41,66]],7:[[13,18],[30,26],[47,34],[19,52],[41,52],[19,70],[41,70]],
+ 8:[[19,17],[41,17],[19,35],[41,35],[19,53],[41,53],[19,71],[41,71]],9:[[15,22],[30,22],[45,22],[15,44],[30,44],[45,44],[15,66],[30,66],[45,66]]};
+const DOT_R={1:15,2:10,3:8.5,4:9,5:8.5,6:8,7:7,8:7,9:6.6};
+function dotSVG(n){
+  const r=DOT_R[n];
+  return DOT_POS[n].map(([x,y],i)=>{
+    const col=n===1?C_DOT:(n===5&&i===2)||(n===7&&i<3)?C_CRAK:(n===9&&i>=3&&i<6)?C_CRAK:(i%2? C_BAM:C_DOT);
+    const c=n===1?C_CRAK:col;
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${r*.28}"/><circle cx="${x}" cy="${y}" r="${r*.55}" fill="${n===1?C_DOT:col}" opacity=".9"/><circle cx="${x}" cy="${y}" r="${r*.2}" fill="#fbf6e9"/>`+(n===1?`<circle cx="${x}" cy="${y}" r="${r+3}" fill="none" stroke="${C_BAM}" stroke-width="1.6" stroke-dasharray="3 2.4"/>`:'');
+  }).join('');
+}
+const BAM_POS={2:[[30,30],[30,60]],3:[[30,30],[20,60],[40,60]],4:[[20,30],[40,30],[20,60],[40,60]],5:[[17,30],[43,30],[30,45],[17,60],[43,60]],
+ 6:[[16,31],[30,31],[44,31],[16,61],[30,61],[44,61]],7:[[30,21],[16,45],[30,45],[44,45],[16,68],[30,68],[44,68]],
+ 8:[[13,31],[24,31],[36,31],[47,31],[13,61],[24,61],[36,61],[47,61]],9:[[16,21],[30,21],[44,21],[16,45],[30,45],[44,45],[16,68],[30,68],[44,68]]};
+function stick(x,y,h,col){
+  const w=6.4,top=y-h/2;
+  return `<rect x="${x-w/2}" y="${top}" width="${w}" height="${h}" rx="3" fill="${col}"/><rect x="${x-w/2-.8}" y="${y-1.1}" width="${w+1.6}" height="2.2" rx="1" fill="${col}"/><line x1="${x}" y1="${top+2}" x2="${x}" y2="${top+h-2}" stroke="#fbf6e9" stroke-width="1" opacity=".55"/>`;
+}
+function bamSVG(n){
+  if(n===1){ // a little bird on a stalk, our own drawing
+    return `<path d="M30 70 Q29 60 30 52" stroke="${C_BAM}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M22 48 Q10 40 12 26 Q20 34 26 38Z" fill="${C_DOT}"/><path d="M24 50 Q14 52 9 44 Q18 44 26 45Z" fill="${C_BAM}"/>
+      <ellipse cx="32" cy="42" rx="10" ry="12" fill="${C_BAM}"/><path d="M27 38 Q32 30 40 38 Q34 46 27 38Z" fill="#7ec79b"/>
+      <circle cx="38" cy="27" r="6.5" fill="${C_CRAK}"/><circle cx="40" cy="26" r="1.5" fill="#fbf6e9"/><path d="M44 27 L50 29 L44 30Z" fill="#d9a03a"/>
+      <path d="M26 74 Q30 68 34 74" stroke="${C_BAM}" stroke-width="2" fill="none"/>`;
+  }
+  const h=n>=7?17:n>=5?20:24;
+  return BAM_POS[n].map(([x,y],i)=>{const col=(n===5&&i===2)||(n===7&&i===0)||(n===9&&i%3===1)?C_CRAK:(n===8&&(i===1||i===6))?C_DOT:C_BAM;return stick(x,y,h,col);}).join('');
+}
+function flowerSVG(){
+  const pet=[0,72,144,216,288].map(a=>{const r=a*Math.PI/180;return `<ellipse cx="${30+Math.sin(r)*9}" cy="${32-Math.cos(r)*9}" rx="6.5" ry="9" transform="rotate(${a} ${30+Math.sin(r)*9} ${32-Math.cos(r)*9})" fill="#e06a9a"/>`;}).join('');
+  return `<path d="M30 42 Q28 58 31 74" stroke="${C_BAM}" stroke-width="2.4" fill="none"/><path d="M30 58 Q20 52 15 58 Q22 64 30 60Z" fill="${C_BAM}"/><path d="M31 66 Q41 58 47 63 Q40 70 31 68Z" fill="${C_BAM}"/>${pet}<circle cx="30" cy="32" r="5" fill="#e8b23a"/><circle cx="30" cy="32" r="2" fill="#c0352f"/>`;
+}
+function jokerSVG(){
+  return `<path d="M30 14 L34 26 L47 26 L36.5 33.5 L40.5 46 L30 38.5 L19.5 46 L23.5 33.5 L13 26 L26 26Z" fill="#e3b354" stroke="#6a3a9c" stroke-width="1.6"/>
+   <text x="30" y="62" text-anchor="middle" class="ixt" font-size="12.5" letter-spacing="1" fill="#6a3a9c">JOKER</text>
+   <path d="M12 69 Q30 76 48 69" stroke="#c03f7a" stroke-width="2" fill="none"/>`;
+}
+function soapSVG(){
+  return `<rect x="11" y="16" width="38" height="56" rx="3" fill="none" stroke="${C_DOT}" stroke-width="3"/><rect x="16" y="21" width="28" height="46" rx="2" fill="none" stroke="${C_DOT}" stroke-width="1.4" stroke-dasharray="4 2.5"/>`;
+}
+const FACE_CACHE={};
+function faceSVG(t){
+  if(FACE_CACHE[t])return FACE_CACHE[t];
+  let full,ix,ixCol,sm,smCol,sub='';
+  if(t==='J'){full=jokerSVG();ix='J';ixCol='#6a3a9c';sm='J';smCol='#6a3a9c';}
+  else if(t==='F'){full=flowerSVG();ix='F';ixCol='#c03f7a';sm='✿';smCol='#c03f7a';}
+  else if(t==='R'){full=`<text x="30" y="58" text-anchor="middle" class="cjk" font-size="40" fill="${C_CRAK}">中</text>`;ix='R';ixCol=C_CRAK;sm='中';smCol=C_CRAK;}
+  else if(t==='G'){full=`<text x="30" y="58" text-anchor="middle" class="cjk" font-size="38" fill="${C_BAM}">發</text>`;ix='G';ixCol=C_BAM;sm='發';smCol=C_BAM;}
+  else if(t==='Z'){full=soapSVG();ix='0';ixCol=C_DOT;sm='0';smCol=C_DOT;}
+  else if(WIND_NAME[t]){full=`<text x="30" y="60" text-anchor="middle" class="cjk" font-size="40" fill="${C_INK}">${CN_WIND[t]}</text>`;ix=t;ixCol=C_INK;sm=t;smCol=C_INK;}
+  else{
+    const n=+t[0],su=t[1];ix=String(n);
+    if(su==='D'){full=dotSVG(n);ixCol=C_DOT;smCol=C_DOT;sub='●';}
+    else if(su==='B'){full=bamSVG(n);ixCol=C_BAM;smCol=C_BAM;sub='▮';}
+    else{full=`<text x="31" y="40" text-anchor="middle" class="cjk" font-size="26" fill="${C_INK}">${CN_NUM[n]}</text><text x="31" y="72" text-anchor="middle" class="cjk" font-size="28" fill="${C_CRAK}">萬</text>`;ixCol=C_CRAK;smCol=C_CRAK;sub='萬';}
+    sm=ix;
+  }
+  const isCjk=/[中發]/.test(sm);
+  const svg=`<svg viewBox="0 0 60 82" aria-hidden="true"><g class="full">${full}<text x="5" y="13" class="ixt" font-size="12" fill="${ixCol}">${ix}</text></g>`+
+    `<g class="sm"><text x="30" y="${sub?50:58}" text-anchor="middle" class="${isCjk?'cjk':'ixt'}" font-size="${isCjk?40:46}" fill="${smCol}">${sm}</text>${sub?`<text x="30" y="74" text-anchor="middle" class="${sub==='萬'?'cjk':'ixt'}" font-size="${sub==='萬'?20:16}" fill="${smCol}">${sub}</text>`:''}</g></svg>`;
+  return FACE_CACHE[t]=svg;
+}
+function tileHTML(t,cls,attrs){
+  const k=t==='J'?'joker':t==='F'?'flower':'face';
+  return `<span class="tile ${k} ${cls||''}" title="${tileName(t)}" ${attrs||''}>${faceSVG(t)}</span>`;
+}
+
+/* ================= hand card (original house list) ================= */
+const CARD=[
+ {sec:'Year 2026',hands:[
+  {p:'F4 2a1+Z1+2a1+6a1 2b3 6b3',v:25,n:'2026 in one suit, 2s and 6s in a second suit'},
+  {p:'2a3 Z3 2b4 6b4',v:25,n:'Any 2 suits. Soaps count as zeros'},
+  {p:'N1+E1+W1+S1 2a1+Z1+2a1+6a1 Da4 F2',v:30,c:1,n:'Dragons match the 2026 suit'}]},
+ {sec:'Evens',hands:[
+  {p:'2a3 4a3 6a4 8a4',v:25,n:'Any 1 suit'},
+  {p:'2a2 4a2 6a3 8a3 Da4',v:25,n:'Any 1 suit with its dragon'},
+  {p:'F2 2a4 4b4 8c4',v:25,n:'Any 3 suits'},
+  {p:'F3 2a2 4a2 6a2 8a2 Da3',v:35,c:1,n:'Any 1 suit with its dragon'}]},
+ {sec:'Like numbers',hands:[
+  {p:'xa3 xb3 xc4 F4',v:25,n:'Any one number in all 3 suits'},
+  {p:'xa4 Da2 xb4 Db2 xc2',v:30,n:'Any one number, dragons match'}]},
+ {sec:'Runs',hands:[
+  {p:'xa3 x1a3 x2a4 x3a4',v:25,n:'Any 4 numbers in a row, 1 suit'},
+  {p:'F2 xa4 x1b4 x2c4',v:25,n:'Any 3 numbers in a row, 3 suits'},
+  {p:'xa3 x1a4 x2a5 F2',v:40,n:'Any 3 numbers in a row, 1 suit'},
+  {p:'F2 xa2 x1a2 x2a2 x3a2 x4a2 x5a2',v:50,c:1,n:'Any 6 numbers in a row, 1 suit'}]},
+ {sec:'Odds',hands:[
+  {p:'1a3 3a3 5b4 7b4',v:25,n:'Any 2 suits'},
+  {p:'F4 5a4 7b4 9c2',v:25,n:'Any 3 suits'},
+  {p:'1a2 3a2 5a2 7a2 9a2 Da4',v:30,c:1,n:'Any 1 suit with its dragon'}]},
+ {sec:'Threes, sixes, nines',hands:[
+  {p:'3a3 6b3 9c4 F4',v:25,n:'Any 3 suits'},
+  {p:'F2 3a4 6a2 9a4 Da2',v:30,n:'Any 1 suit with its dragon'}]},
+ {sec:'Winds and dragons',hands:[
+  {p:'N4 E3 W3 S4',v:25,n:'Winds only'},
+  {p:'F2 N3 S3 Da3 Db3',v:25,n:'Any 2 different dragons'},
+  {p:'N2 E2 W2 S2 R2 G2 Z2',v:50,c:1,n:'Seven pairs'}]},
+ {sec:'Quints',hands:[
+  {p:'xa5 Da4 x1a5',v:45,n:'Any 2 numbers in a row, 1 suit, matching dragon'},
+  {p:'F4 xa5 xb5',v:45,n:'Any one number in 2 suits'}]},
+];
+function parseTok(tok){
+  let m;
+  if((m=tok.match(/^([FNEWSRGZ])(\d)$/)))return{k:'fix',t:m[1],n:+m[2]};
+  if((m=tok.match(/^D([abc])(\d)$/)))return{k:'drag',v:m[1],n:+m[2]};
+  if((m=tok.match(/^(x\d?|\d)([abc])(\d)$/))){const num=m[1];return num[0]==='x'?{k:'num',x:true,off:+(num.slice(1)||0),v:m[2],n:+m[3]}:{k:'num',x:false,num:+num,v:m[2],n:+m[3]};}
+  throw new Error('bad token '+tok);
+}
+let HID=0;
+CARD.forEach(s=>s.hands.forEach(h=>{h.id=HID++;h.sec=s.sec;h.blocks=h.p.split(' ').map(b=>b.split('+').map(parseTok));h.pairsOnly=h.blocks.flat().every(g=>g.n<3);}));
+function perms(arr,k){if(k===0)return[[]];const out=[];arr.forEach((a,i)=>{perms(arr.filter((_,j)=>j!==i),k-1).forEach(p=>out.push([a,...p]));});return out;}
+const ALL=[];
+for(const s of CARD)for(const h of s.hands){
+  const gs=h.blocks.flat();
+  const vars=[...new Set(gs.filter(g=>g.v).map(g=>g.v))].sort();
+  const usesX=gs.some(g=>g.x),maxOff=Math.max(0,...gs.filter(g=>g.x).map(g=>g.off));
+  const xs=usesX?Array.from({length:9-maxOff},(_,i)=>i+1):[0];
+  const seen=new Set();
+  for(const pm of perms(SUITS,vars.length))for(const x of xs){
+    const vm={};vars.forEach((v,i)=>vm[v]=pm[i]);
+    const groups=gs.map(g=>({tile:g.k==='fix'?g.t:g.k==='drag'?DRAGON_OF[vm[g.v]]:(g.x?x+g.off:g.num)+vm[g.v],size:g.n}));
+    const sig=groups.map(g=>g.tile+g.size).join(',');
+    if(seen.has(sig))continue;seen.add(sig);
+    ALL.push({h,groups});
+  }
+}
+function needOf(groups){
+  const m={};
+  for(const g of groups){const e=m[g.tile]||(m[g.tile]={t:g.tile,tot:0,non:0});e.tot+=g.size;if(g.size<3)e.non+=g.size;}
+  return Object.values(m);
+}
+function mergeNeed(a,b){
+  const m={};
+  for(const e of a)m[e.t]={t:e.t,tot:e.tot,non:e.non};
+  for(const e of b){const x=m[e.t];if(x){x.tot+=e.tot;x.non+=e.non;}else m[e.t]={t:e.t,tot:e.tot,non:e.non};}
+  return Object.values(m);
+}
+function fitTargets(exps){
+  const out=[];
+  for(const T of ALL){
+    if(exps.length&&T.h.c)continue;
+    const rem=T.groups.slice();let ok=true;
+    for(const e of exps){const i=rem.findIndex(g=>g.tile===e.tile&&g.size===e.tiles.length);if(i<0){ok=false;break;}rem.splice(i,1);}
+    if(!ok)continue;
+    out.push({h:T.h,T,rem,need:needOf(rem)});
+  }
+  return out;
+}
+const BASE=fitTargets([]);
+function counts(conc){const c={};for(const t of conc)c[t]=(c[t]||0)+1;return c;}
+// tiles still missing, after using naturals then jokers. unseen (optional) adds a penalty for slots that can no longer be filled.
+function dist(need,cnt,jk,unseen){
+  let missNon=0,missJ=0,pen=0;
+  for(const e of need){
+    const h=cnt[e.t]||0;
+    if(h>=e.tot)continue;
+    const useNon=Math.min(h,e.non),mn=e.non-useNon;
+    missNon+=mn;missJ+=(e.tot-e.non)-(h-useNon);
+    if(unseen&&mn>(unseen[e.t]||0))pen+=20;
+  }
+  let d=missNon+missJ-Math.min(jk,missJ);
+  if(unseen&&missJ>jk){/* joker slots also need some naturals or jokers still out there */ }
+  return d+pen;
+}
+
+/* ================= difficulty ================= */
+const DIFF={
+  easy:{label:'Easy',desc:'Plays loosely, rarely calls, never steals jokers.',K:4,noise:3,call:.2,swap:false,count:false,def:0,value:0,hold:false,think:900},
+  medium:{label:'Medium',desc:'Builds two sensible hands and swaps jokers.',K:12,noise:.3,call:.75,swap:true,count:false,def:0,value:.2,hold:false,think:800},
+  hard:{label:'Hard',desc:'Counts dead tiles, calls well, avoids feeding you.',K:24,noise:.05,call:1,swap:true,count:true,def:350,value:.5,hold:false,think:700},
+  expert:{label:'Expert',desc:'Reads your exposures, chases bonuses, holds for double Mahjong.',K:40,noise:.01,call:1,swap:true,count:true,def:900,value:1,hold:true,think:650}
+};
+
+/* ================= state ================= */
+const $=s=>document.querySelector(s);
+let G=null,waiter=null,speed=1,AUTO=!!window.__AUTO;
+const UI={sel:[],fresh:{},claim:null,hints:true};
+const SET={diff:'medium',mins:20,hints:true};
+let record={};
+try{const s=JSON.parse(localStorage.getItem('jt2-settings')||'null');if(s)Object.assign(SET,s);record=JSON.parse(localStorage.getItem('jt2-record')||'{}')||{};}catch(e){}
+function saveSet(){try{localStorage.setItem('jt2-settings',JSON.stringify(SET));localStorage.setItem('jt2-record',JSON.stringify(record));}catch(e){}}
+UI.hints=SET.hints;
+const P=i=>G.players[i];
+const opp=i=>1-i;
+function sortHand(p,force){if(p.id===0&&!force&&!AUTO&&G&&G.phase!=='deal')return;p.conc.sort((a,b)=>sortKey(a)-sortKey(b));}
+function removeTile(arr,t){const i=arr.indexOf(t);if(i<0)throw new Error('missing tile '+t);arr.splice(i,1);}
+function log(s){G.log.unshift(s);if(G.log.length>8)G.log.length=8;}
+function markFresh(ts){UI.fresh={};ts.forEach(t=>UI.fresh[t]=(UI.fresh[t]||0)+1);}
+const ABORT={abort:1};
+function sleep(ms){return new Promise(r=>setTimeout(r,AUTO?0:ms*speed));}
+function wait(kind){return new Promise(res=>{waiter={kind,res};render();});}
+function resolveWait(kind,val){if(waiter&&waiter.kind===kind){const w=waiter;waiter=null;UI.sel=[];w.res(val);}}
+function live(p){return [0,1].filter(i=>!p.areas[i].decl);}
+function expSize(exps){return exps.reduce((a,e)=>a+e.tiles.length,0);}
+function holdings(p){return p.conc.length+p.areas.reduce((a,ar)=>a+(ar.decl?0:expSize(ar.exps)),0);}
+function cfgOf(i){return i===1?DIFF[G.diff]:DIFF.hard;}
+
+function unseenFor(p){
+  const u={...SUPPLY};
+  const take=t=>{u[t]=(u[t]||0)-1;};
+  G.discards.forEach(d=>take(d.t));
+  G.players.forEach(q=>q.areas.forEach(a=>{a.exps.forEach(e=>e.tiles.forEach(take));if(a.decl)a.decl.tiles.forEach(take);}));
+  p.conc.forEach(take);
+  return u;
+}
+// candidate plans: one target per live area, ranked by tiles still needed
+function plan(p,conc,unseen,K){
+  const cnt=counts(conc),jk=cnt.J||0;
+  const lv=live(p);
+  if(!lv.length)return[];
+  const tops=lv.map(i=>p.areas[i].targets.map(x=>({x,d:dist(x.need,cnt,jk,unseen)})).sort((a,b)=>a.d-b.d||b.x.h.v-a.x.h.v).slice(0,K));
+  if(lv.length===1)return tops[0].map(t=>({parts:[{area:lv[0],x:t.x}],need:t.x.need,d:t.d,v:t.x.h.v}));
+  const out=[];
+  for(const a of tops[0])for(const b of tops[1]){
+    const need=mergeNeed(a.x.need,b.x.need);
+    out.push({parts:[{area:lv[0],x:a.x},{area:lv[1],x:b.x}],need,d:dist(need,cnt,jk,unseen),v:a.x.h.v+b.x.h.v+(a.x.h.sec===b.x.h.sec?30:0)});
+  }
+  out.sort((a,b)=>a.d-b.d||b.v-a.v);
+  return out;
+}
+function areaComplete(p,i,conc){
+  const a=p.areas[i];if(a.decl)return null;
+  const cnt=counts(conc),jk=cnt.J||0;let best=null;
+  for(const x of a.targets)if(dist(x.need,cnt,jk)===0){
+    const pts=scoreHand(x,a.exps,allocate(x,conc).tiles).total;
+    if(!best||pts>best.pts)best={x,pts};
+  }
+  return best&&best.x;
+}
+function allocate(x,conc){
+  const cnt=counts(conc);let jk=cnt.J||0;const used=[];
+  const view=x.rem.map(g=>({g,slots:Array(g.size).fill('miss')}));
+  for(const pass of [0,1])for(const v of view){if((pass===0)!==(v.g.size<3))continue;for(let i=0;i<v.g.size;i++)if(cnt[v.g.tile]>0){cnt[v.g.tile]--;v.slots[i]='have';used.push(v.g.tile);}}
+  for(const v of view)if(v.g.size>=3)for(let i=0;i<v.g.size;i++)if(v.slots[i]==='miss'&&jk>0){jk--;v.slots[i]='joker';used.push('J');}
+  return{view,tiles:used};
+}
+function scoreHand(x,exps,concTiles){
+  const all=[...concTiles,...exps.flatMap(e=>e.tiles)];
+  const j=all.filter(t=>t==='J').length;
+  const parts=[{label:`${x.h.sec}, ${x.h.v}-point line`,pts:x.h.v}];
+  if(j===1)parts.push({label:'One joker',pts:10});
+  if(j===0&&!x.h.pairsOnly)parts.push({label:'Jokerless',pts:15});
+  if(!exps.length)parts.push({label:'Concealed',pts:10});
+  return{parts,total:parts.reduce((a,b)=>a+b.pts,0)};
+}
+function dangerMap(p){
+  const o=P(opp(p.id));const m={};
+  for(const a of o.areas){
+    if(a.decl||!a.exps.length)continue;
+    const ts=a.targets.filter(x=>!x.h.c);if(!ts.length)continue;
+    for(const x of ts)for(const e of x.need)m[e.t]=(m[e.t]||0)+1/ts.length;
+  }
+  return m;
+}
+function chooseDiscard(p,cfg,conc,forPass){
+  conc=conc||p.conc;
+  const unseen=cfg.count?unseenFor(p):null;
+  const pl=plan(p,conc,unseen,cfg.K).slice(0,30);
+  const cnt=counts(conc),jk=cnt.J||0;
+  const danger=(cfg.def&&!forPass)?dangerMap(p):null;
+  let best=null;
+  for(const t of new Set(conc)){
+    if(t==='J')continue;
+    cnt[t]--;
+    const ds=pl.map(r=>dist(r.need,cnt,jk,unseen)-cfg.value*r.v/100).sort((a,b)=>a-b);
+    cnt[t]++;
+    let s=(ds[0]||0)*1000;for(let i=0;i<Math.min(6,ds.length);i++)s+=ds[i]*(6-i)*10;
+    s+=Math.random()*1000*cfg.noise;
+    if(danger)s+=cfg.def*Math.min(1,danger[t]||0);
+    if(!best||s<best.s)best={t,s};
+  }
+  return best?best.t:(forPass?null:'J');
+}
+function aiPick(p,cfg,n){
+  const conc=p.conc.slice(),out=[];
+  for(let i=0;i<n;i++){const t=chooseDiscard(p,cfg,conc,true);if(!t)break;out.push(t);conc.splice(conc.indexOf(t),1);}
+  return out;
+}
+function claimOptions(p,T){
+  const opts=[];if(T==='J')return opts;
+  const conc2=[...p.conc,T];
+  for(const i of live(p))if(areaComplete(p,i,conc2))opts.push({type:'mahjong',area:i});
+  const cnt=counts(p.conc),h=cnt[T]||0,jk=cnt.J||0;
+  if(h>=1)for(const i of live(p))for(const size of [3,4,5,6]){
+    if(h+jk<size-1)continue;
+    if(p.areas[i].targets.some(x=>!x.h.c&&x.rem.some(g=>g.tile===T&&g.size===size)))opts.push({type:'expose',area:i,size});
+  }
+  return opts;
+}
+function aiClaim(p,T,cfg){
+  const opts=claimOptions(p,T);if(!opts.length)return null;
+  const mj=opts.find(o=>o.type==='mahjong');if(mj)return mj;
+  if(Math.random()>cfg.call)return null;
+  const unseen=cfg.count?unseenFor(p):null;
+  const base=(plan(p,p.conc,unseen,cfg.K)[0]||{d:99}).d;
+  const cnt=counts(p.conc),h=cnt[T]||0;
+  let best=null;
+  for(const o of opts){
+    const nat=Math.min(h,o.size-1),jok=o.size-1-nat;
+    const conc2=p.conc.slice();for(let i=0;i<nat;i++)removeTile(conc2,T);for(let i=0;i<jok;i++)removeTile(conc2,'J');
+    const exps2=[...p.areas[o.area].exps,{tile:T,tiles:Array(o.size).fill(T)}];
+    const sim={id:p.id,areas:p.areas.map((a,j)=>j===o.area?{...a,exps:exps2,targets:fitTargets(exps2)}:a)};
+    const d2=(plan(sim,conc2,unseen,cfg.K)[0]||{d:99}).d;
+    if(d2<base&&(!best||d2<best.d||(d2===best.d&&jok<best.jok)))best={...o,d:d2,jok};
+  }
+  return best;
+}
+function swapsFor(p){
+  const out=[];
+  G.players.forEach((o,oi)=>o.areas.forEach((a,ai)=>{if(a.decl)return;a.exps.forEach((e,ei)=>{if(e.tiles.includes('J')&&p.conc.includes(e.tile))out.push({oi,ai,ei});});}));
+  return out;
+}
+function doSwap(p,oi,ai,ei){
+  const a=P(oi).areas[ai];if(a.decl)return false;
+  const e=a.exps[ei];const j=e.tiles.indexOf('J');
+  if(j<0||!p.conc.includes(e.tile))return false;
+  e.tiles[j]=e.tile;removeTile(p.conc,e.tile);p.conc.push('J');sortHand(p);
+  log(`${p.name} swapped ${tileName(e.tile)} for a joker from ${oi===p.id?(p.id===0?'your':'their')+' own Hand '+(ai+1):(oi===0?'your':P(oi).name+"'s")+' Hand '+(ai+1)}.`);
+  return true;
+}
+
+/* ================= round / game flow ================= */
+function newRound(){
+  const firstHome=G?1-G.firstHome:0;
+  G={token:Math.random(),diff:SET.diff,mins:AUTO?0:SET.mins,firstHome,home:firstHome,gameNo:0,started:false,startAt:0,ended:false,
+     players:[0,1].map(i=>({id:i,name:i===0?'You':'Cleo',conc:[],areas:[],entries:[]}))};
+  dealGame();
+}
+function dealGame(){
+  G.gameNo++;
+  if(G.gameNo>1)G.home=1-G.home;
+  G.wall=buildWall();G.discards=[];G.last=null;G.log=G.log||[];G.turn=G.home;G.phase='deal';G.turnNo=0;
+  G.players.forEach(p=>{p.conc=[];p.areas=[0,1].map(()=>({exps:[],decl:null,targets:BASE}));p.declTurn=[];});
+  for(let r=0;r<6;r++)for(const i of [G.home,1-G.home])for(let k=0;k<4;k++)P(i).conc.push(G.wall.pop());
+  for(const i of [G.home,1-G.home])for(let k=0;k<3;k++)P(i).conc.push(G.wall.pop());
+  G.players.forEach(sortHand);UI.sel=[];UI.fresh={};UI.claim=null;waiter=null;
+  log(`Game ${G.gameNo}: 27 tiles each. ${G.home===0?'You are':'Cleo is'} Home and draws first.`);
+}
+async function run(tok){
+  const chk=()=>{if(!G||G.token!==tok||G.ended)throw ABORT;};
+  const pause=async ms=>{await sleep(ms);chk();};
+  try{
+    while(true){
+      await trade(pause,chk);
+      const res=await playGame(pause,chk);
+      if(res==='double'){return endRound('double');}
+      // wall game
+      log(`The wall ran out in game ${G.gameNo}. Declared hands keep their points.`);
+      if(!G.mins||timeLeft()<=0){return endRound('wall');}
+      render();await pause(1200);dealGame();render();
+    }
+  }catch(e){if(e!==ABORT){console.error(e);if(G){G.status='Something went wrong: '+e.message;render();}}}
+}
+async function trade(pause,chk){
+  G.phase='trade';
+  G.status='Optional trade: choose 0 to 6 tiles to swap with Cleo.';
+  const mine=AUTO?aiPick(P(0),DIFF.hard,3):await wait('trade');chk();
+  const n=mine.length;
+  if(!n){log('No trade this game.');render();await pause(300);return;}
+  const theirs=aiPick(P(1),cfgOf(1),n);
+  mine.forEach(t=>removeTile(P(0).conc,t));theirs.forEach(t=>removeTile(P(1).conc,t));
+  P(0).conc.push(...theirs);P(1).conc.push(...mine);markFresh(theirs);
+  G.players.forEach(sortHand);
+  log(`You and Cleo traded ${n} tile${n>1?'s':''}.`);render();await pause(400);
+}
+async function playGame(pause,chk){
+  G.phase='play';let cur=G.home,draw=true;
+  while(true){
+    const p=P(cur);G.turn=cur;G.turnNo++;
+    if(draw){
+      if(!G.wall.length)return'wall';
+      const t=G.wall.pop();p.conc.push(t);sortHand(p);if(cur===0)markFresh([t]);
+    }
+    let discard=null;
+    if(cur===0&&!AUTO){
+      while(true){
+        G.status=draw?'Your turn. Discard a tile, or declare a finished hand.':'You called. Declare if a hand is finished, then discard.';
+        const act=await wait('turn');chk();
+        if(act.type==='declare'){
+          const done=humanDeclare(act.area);if(done==='double')return'double';render();continue;
+        }
+        discard=act.tile;break;
+      }
+    }else{
+      G.status=cur===0?'':`Cleo is thinking…`;render();await pause(cfgOf(cur).think);
+      const r=aiTurn(p,cfgOf(cur));if(r==='double')return'double';
+      discard=r;
+    }
+    removeTile(p.conc,discard);
+    G.discards.push({t:discard,by:cur});G.last={t:discard,by:cur};if(cur===0)UI.fresh={};
+    log(`${p.name} discarded ${tileName(discard)}${discard==='J'?' (dead tile)':''}.`);
+    G.status='';render();await pause(450);
+    const o=P(opp(cur));let claim=null;
+    const opts=claimOptions(o,discard);
+    if(opts.length){
+      if(o.id===0&&!AUTO){UI.claim={T:discard,opts};G.status=`Cleo discarded ${tileName(discard)}. Call it?`;claim=await wait('claim');chk();UI.claim=null;}
+      else claim=aiClaim(o,discard,cfgOf(o.id));
+    }
+    if(claim){
+      G.discards.pop();G.last=null;
+      if(claim.type==='mahjong'){
+        o.conc.push(discard);sortHand(o);log(`${o.name} called ${tileName(discard)} for Mahjong.`);
+        const r=declare(o,claim.area,areaComplete(o,claim.area,o.conc));if(r==='double')return'double';
+      }else doExpose(o,discard,claim.area,claim.size);
+      cur=o.id;draw=false;render();await pause(400);continue;
+    }
+    cur=opp(cur);draw=true;
+  }
+}
+function aiTurn(p,cfg){
+  if(cfg.swap){let sw;let guard=0;while((sw=swapsFor(p)).length&&guard++<8){const s=sw[0];doSwap(p,s.oi,s.ai,s.ei);}}
+  // declare finished hands
+  const ready=live(p).map(i=>({i,x:areaComplete(p,i,p.conc)})).filter(r=>r.x);
+  if(ready.length){
+    let hold=false;
+    if(cfg.hold&&ready.length===1&&live(p).length===2&&P(opp(p.id)).declTurn.length===0&&(!G.mins||timeLeft()>6*60000)){
+      // hold for double if the other hand is one tile away
+      const other=live(p).find(i=>i!==ready[0].i);
+      const cnt=counts(p.conc),jk=cnt.J||0;
+      const al=allocate(ready[0].x,p.conc).tiles;const rest=p.conc.slice();al.forEach(t=>removeTile(rest,t));
+      const rc=counts(rest);const d=Math.min(...p.areas[other].targets.map(x=>dist(x.need,rc,rc.J||0)));
+      hold=d<=1;
+    }
+    if(!hold)for(const r of ready){const x=areaComplete(p,r.i,p.conc);if(!x)continue;const res=declare(p,r.i,x);if(res==='double')return'double';}
+  }
+  return chooseDiscard(p,cfg);
+}
+function humanDeclare(i){
+  const p=P(0);const x=areaComplete(p,i,p.conc);
+  if(!x){
+    p.entries.push({label:`False Mahjong on Hand ${i+1}`,pts:-25,game:G.gameNo});
+    log('False Mahjong: that hand is not finished. Minus 25, keep playing.');
+    G.flash='false';return null;
+  }
+  return declare(p,i,x);
+}
+function declare(p,i,x){
+  const a=p.areas[i];
+  const {tiles}=allocate(x,p.conc);
+  tiles.forEach(t=>removeTile(p.conc,t));
+  const sc=scoreHand(x,a.exps,tiles);
+  a.decl={x,tiles:[...a.exps.flatMap(e=>e.tiles),...tiles],groups:x.T.groups,score:sc,turn:G.turnNo};
+  p.declTurn.push(G.turnNo);
+  p.entries.push({label:`Hand ${i+1}: ${x.h.sec} (${x.h.p.replace(/[+]/g,'')})`,parts:sc.parts,pts:sc.total,game:G.gameNo});
+  log(`${p.name} declared Mahjong on Hand ${i+1}, ${sc.total} points.`);
+  if(p.declTurn.length===2){
+    const o=P(opp(p.id));
+    const [d1,d2]=[p.areas[0].decl,p.areas[1].decl];
+    if(d1.x.h.sec===d2.x.h.sec)p.entries.push({label:'Same section bonus',pts:30,game:G.gameNo});
+    if(p.declTurn[0]===p.declTurn[1]&&!o.declTurn.some(t=>t<=p.declTurn[0]))p.entries.push({label:'Double Mahjong bonus',pts:30,game:G.gameNo});
+    return'double';
+  }
+  return'one';
+}
+const SIZE_NAME={3:'Pung',4:'Kong',5:'Quint',6:'Sextet'};
+function doExpose(p,T,area,size){
+  const a=p.areas[area];const tiles=[T];const cnt=counts(p.conc);
+  const nat=Math.min(cnt[T]||0,size-1);
+  for(let i=0;i<nat;i++){removeTile(p.conc,T);tiles.push(T);}
+  for(let i=nat;i<size-1;i++){removeTile(p.conc,'J');tiles.push('J');}
+  a.exps.push({tile:T,tiles});a.targets=fitTargets(a.exps);
+  log(`${p.name} called ${tileName(T)} for a ${SIZE_NAME[size]} in Hand ${area+1}.`);
+}
+function total(p){return p.entries.reduce((s,e)=>s+e.pts,0);}
+function timeLeft(){if(!G.mins)return Infinity;if(!G.started)return G.mins*60000;return G.mins*60000-(Date.now()-G.startAt);}
+function endRound(why){
+  if(G.ended)return;G.ended=true;G.phase='over';waiter=null;UI.claim=null;
+  const me=total(P(0)),cpu=total(P(1));
+  const res=me>cpu?'w':me<cpu?'l':'t';
+  const r=record[G.diff]||(record[G.diff]={w:0,l:0,t:0});r[res]++;saveSet();
+  const reason={double:P(0).declTurn.length===2?'You declared both hands.':'Cleo declared both hands.',time:'Time ran out.',wall:'The wall ran out.'}[why];
+  G.status=`Round over. ${reason}`;render();
+  const rows=p=>p.entries.length?p.entries.map(e=>`<tr><td>${e.label}${e.parts&&e.parts.length>1?'<br><span class="record">'+e.parts.map(x=>x.label+' '+(x.pts>0?'+':'')+x.pts).join(' · ')+'</span>':''}</td><td class="n">${e.pts>0?'+':''}${e.pts}</td></tr>`).join(''):'<tr><td>No declared hands</td><td class="n">0</td></tr>';
+  showModal(`<h2>${res==='w'?'You win the round':res==='l'?'Cleo wins the round':'The round is a tie'}, ${me} to ${cpu}</h2>
+   <p>${reason} Cleo played on ${DIFF[G.diff].label}.</p>
+   <h3>You</h3><table>${rows(P(0))}<tr><td><strong>Total</strong></td><td class="n"><strong>${me}</strong></td></tr></table>
+   <h3>Cleo</h3><table>${rows(P(1))}<tr><td><strong>Total</strong></td><td class="n"><strong>${cpu}</strong></td></tr></table>
+   <p class="record">Your record on ${DIFF[G.diff].label}: ${r.w} won, ${r.l} lost${r.t?', '+r.t+' tied':''}.</p>
+   <div class="btns"><button data-act="setup">Change settings</button><button class="primary" data-act="again">Play another round</button></div>`);
+}
+
+/* ================= rendering ================= */
+function patternHTML(h){
+  return `<span class="pat">${h.blocks.map(b=>'<span>'+b.map(g=>{
+    let ch,cls='vn';
+    if(g.k==='fix')ch=g.t==='Z'?'0':g.t;
+    else if(g.k==='drag'){ch='D';cls='v'+g.v;}
+    else{ch=String(g.x?1+g.off:g.num);cls='v'+g.v;}
+    return `<span class="${cls}">${ch.repeat(g.n)}</span>`;}).join('')+'</span>').join('')}</span>`;
+}
+function renderCard(ids){
+  $('#card').innerHTML=CARD.map(s=>`<div class="cardsec">${s.sec}</div>`+s.hands.map(h=>`<div class="crow${ids.has(h.id)?' hl':''}">${patternHTML(h)}<span class="cx">${h.c?'C':'X'}</span><span class="cv">${h.v}</span><span class="cnote">${h.n}</span></div>`).join('')).join('');
+}
+function targetTiles(x,exps,view){
+  return exps.map(e=>`<span class="ng">${e.tiles.map(t=>tileHTML(t,'tiny')).join('')}</span>`).join('')+
+    view.map(o=>`<span class="ng">${o.slots.map(s=>tileHTML(o.g.tile,'tiny '+(s==='miss'?'miss':s==='joker'?'asjoker':''))).join('')}</span>`).join('');
+}
+function renderCoach(){
+  const box=$('#near');const ids=new Set();
+  if(!UI.hints||!G){box.innerHTML='<p class="legend" style="margin:0">Hints are off. Turn them on to see which two hands your tiles point to.</p>';return ids;}
+  const p=P(0);const lv=live(p);
+  if(!lv.length){box.innerHTML='<p class="legend" style="margin:0">Both hands declared.</p>';return ids;}
+  const unseen=unseenFor(p);
+  const pl=plan(p,p.conc,unseen,18);
+  if(!pl.length){box.innerHTML='<p class="legend" style="margin:0">No hand on the card fits your exposures.</p>';return ids;}
+  const best=pl[0];let html='<div class="sub">Suggested pair</div>';
+  const pool=p.conc.slice();
+  for(const part of best.parts){
+    const a=p.areas[part.area];const al=allocate(part.x,pool);al.tiles.forEach(t=>{const i=pool.indexOf(t);if(i>=0)pool.splice(i,1);});
+    const miss=al.view.reduce((s,v)=>s+v.slots.filter(x=>x==='miss').length,0);
+    ids.add(part.x.h.id);
+    html+=`<div class="nearrow"><div class="nearmeta"><span><b>Hand ${part.area+1}</b> · ${part.x.h.sec} · ${part.x.h.v}${part.x.h.c?' · concealed':''}</span><span class="need${miss===0?' zero':''}">${miss===0?'Complete':'Need '+miss}</span></div><div class="neargroups">${targetTiles(part.x,a.exps,al.view)}</div></div>`;
+  }
+  // alternates
+  const seen=new Set(best.parts.map(x=>x.x.h.id));const alts=[];
+  const cnt=counts(p.conc),jk=cnt.J||0;
+  for(const i of lv){for(const x of p.areas[i].targets){if(seen.has(x.h.id))continue;alts.push({i,x,d:dist(x.need,cnt,jk,unseen)});}}
+  alts.sort((a,b)=>a.d-b.d||b.x.h.v-a.x.h.v);
+  const pick=[];for(const a of alts){if(pick.some(q=>q.x.h.id===a.x.h.id))continue;pick.push(a);if(pick.length===2)break;}
+  if(pick.length){html+='<div class="sub">Also close</div>';
+    html+=pick.map(a=>`<div class="nearrow"><div class="nearmeta"><span>${patternHTML(a.x.h)}</span><span class="need">Need ${a.d>=20?'(dead)':a.d}</span></div></div>`).join('');}
+  box.innerHTML=html;return ids;
+}
+function areaHTML(p,ai,swapSet){
+  const a=p.areas[ai];
+  if(a.decl){
+    return `<div class="area decl"><div class="alabel">Hand ${ai+1}<b>Mahjong, ${a.decl.score.total} pts</b></div><div class="exps"><span class="exp">${a.decl.tiles.map(t=>tileHTML(t,'mini')).join('')}</span></div><div class="alabel" style="text-transform:none;letter-spacing:0">${a.decl.x.h.sec}: ${patternHTML(a.decl.x.h)}</div></div>`;
+  }
+  const ex=a.exps.map((e,ei)=>`<span class="exp">${e.tiles.map(t=>t==='J'&&swapSet.has(`${p.id}:${ai}:${ei}`)?tileHTML(t,'mini swap',`role="button" tabindex="0" data-swap="${p.id}:${ai}:${ei}" aria-label="Swap your ${tileName(e.tile)} for this joker"`):tileHTML(t,'mini')).join('')}</span>`).join('');
+  return `<div class="area"><div class="alabel">Hand ${ai+1}${a.exps.length?'':' · nothing exposed'}</div><div class="exps">${ex||'<span class="empty">Tiles stay free until you expose.</span>'}</div></div>`;
+}
+function fmt(ms){if(ms===Infinity)return'No timer';ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function renderHud(){
+  if(!G)return;const tl=timeLeft();
+  $('#hud').innerHTML=`<span class="clock${tl<5*60000?' low':''}" id="clock">${fmt(tl)}</span><span>You ${total(P(0))}</span><span>Cleo ${total(P(1))}</span><span>${DIFF[G.diff].label}</span><span>Game ${G.gameNo}</span>`;
+}
+function render(){
+  if(!G)return;
+  renderHud();
+  const myTurn=waiter&&waiter.kind==='turn';
+  const swaps=myTurn?swapsFor(P(0)):[];
+  const swapSet=new Set(swaps.map(s=>`${s.oi}:${s.ai}:${s.ei}`));
+  const c=P(1);const show=G.phase==='over';
+  $('#opp').className='opp'+(G.turn===1&&G.phase==='play'?' active':'');
+  $('#opp').innerHTML=`<div class="who">Cleo<span class="tag">${DIFF[G.diff].label}</span>${G.home===1?'<span class="tag home">Home</span>':''}<span class="count">${c.conc.length} on rack</span></div>
+    <div class="backs">${show?c.conc.map(t=>tileHTML(t,'tiny')).join(''):c.conc.map(()=>'<span class="back"></span>').join('')}</div>
+    <div class="areas">${areaHTML(c,0,swapSet)}${areaHTML(c,1,swapSet)}</div>`;
+  $('#lastTile').innerHTML=G.last?tileHTML(G.last.t,'')+`<div class="small">${G.last.by===0?'You':'Cleo'}</div>`:'<div class="small">none yet</div>';
+  $('#wallinfo').textContent=`${G.wall.length} tiles in the wall`;
+  $('#status').textContent=G.status||'';
+  $('#log').innerHTML=G.log.slice(0,3).map(s=>`<span>${s}</span>`).join('');
+  $('#pool').innerHTML=G.discards.map((d,i)=>tileHTML(d.t,'mini'+(i===G.discards.length-1?' latest':'')+(d.t==='J'?' dead':''),`title="${tileName(d.t)} from ${d.by===0?'you':'Cleo'}"`)).join('');
+  const me=P(0);
+  $('#mehead').innerHTML=`Your tiles${G.home===0?'<span class="tag home">Home</span>':''}<span class="count">${me.conc.length} on rack · ${holdings(me)} in play</span><button type="button" data-act="sort" style="margin-left:auto;font-size:.8rem;padding:.35em .8em">Sort tiles</button><span class="count">Drag tiles to rearrange</span>`;
+  $('#myareas').innerHTML=areaHTML(me,0,swapSet)+areaHTML(me,1,swapSet);
+  const fresh={...UI.fresh};
+  $('#rack').innerHTML=me.conc.map((t,i)=>{let cl='';if(UI.sel.includes(i))cl+=' sel';if(fresh[t]>0){fresh[t]--;cl+=' fresh';}
+    return tileHTML(t,cl,`role="button" tabindex="0" data-i="${i}" aria-pressed="${UI.sel.includes(i)}"`);}).join('');
+  renderActions(swaps.length);
+  renderCard(renderCoach());
+}
+function renderActions(nswaps){
+  const a=$('#actions'),c=$('#claim');c.hidden=true;
+  const k=waiter&&waiter.kind;const n=UI.sel.length;const me=P(0);
+  if(k==='trade'){
+    a.innerHTML=`<button class="primary" data-act="trade">${n?'Trade '+n+' tile'+(n>1?'s':''):'Skip the trade'}</button><span class="hint">Tap up to 6 tiles to offer. Cleo sends back the same number. Jokers stay home.</span>`;
+  }else if(k==='turn'){
+    const btns=[0,1].filter(i=>!me.areas[i].decl).map(i=>{const ok=!!areaComplete(me,i,me.conc);return `<button class="${ok?'ready':'hot'}" data-act="declare-${i}">Mahjong Hand ${i+1}${ok?' ✓':''}</button>`;}).join('');
+    a.innerHTML=`<button class="primary" data-act="discard" ${n===1?'':'disabled'}>Discard${n===1?' '+tileName(me.conc[UI.sel[0]]):''}</button>${btns}<span class="hint">${nswaps?'A joker you can take is glowing. Tap it to swap. ':''}Tap a tile, tap again to discard. Declaring an unfinished hand costs 25.</span>`;
+  }else if(k==='claim'&&UI.claim){
+    c.hidden=false;const cl=UI.claim;
+    c.innerHTML=`<span>Cleo discarded</span>${tileHTML(cl.T,'mini')}<strong>${tileName(cl.T)}</strong>`+cl.opts.map((o,oi)=>o.type==='mahjong'?`<button class="ready" data-act="claim-${oi}">Mahjong Hand ${o.area+1}</button>`:`<button class="primary" data-act="claim-${oi}">${SIZE_NAME[o.size]} into Hand ${o.area+1}</button>`).join('')+`<button data-act="claim-pass">Pass</button>`;
+    a.innerHTML='<span class="hint">An exposure locks that tile group to the hand you choose for the rest of the game.</span>';
+  }else if(G.phase==='over'){a.innerHTML=`<button class="primary" data-act="again">Play another round</button><button data-act="setup">Settings</button>`;}
+  else a.innerHTML=`<span class="hint">${G.phase==='play'?'Cleo is playing…':'Waiting…'}</span>`;
+}
+function showModal(html){$('#sheet').innerHTML=html;$('#modal').hidden=false;}
+function hideModal(){$('#modal').hidden=true;}
+function setupModal(first){
+  const d=SET.diff;
+  const recLine=k=>{const r=record[k];return r?`${r.w}–${r.l}${r.t?'–'+r.t:''}`:'no rounds yet';};
+  showModal(`<h2>${first?'Two hands, one opponent':'Round settings'}</h2>
+  <p>You and Cleo each start with 27 tiles and build two Mahjong hands at once. Most points when the round ends wins.</p>
+  <h3>Opponent</h3><div class="choice">${Object.entries(DIFF).map(([k,v])=>`<button type="button" data-diff="${k}" aria-pressed="${k===d}"><strong>${v.label}</strong><small>${v.desc}</small><small>Record: ${recLine(k)}</small></button>`).join('')}</div>
+  <h3>Round clock</h3><div class="choice">${[[10,'10 minutes','Quick drill'],[20,'20 minutes','Standard round'],[0,'No timer','Ends at the wall or a double']].map(([m,l,s])=>`<button type="button" data-mins="${m}" aria-pressed="${m===SET.mins}"><strong>${l}</strong><small>${s}</small></button>`).join('')}</div>
+  <div class="btns"><button type="button" data-act="rules">How to play</button><button class="primary" type="button" data-act="start">${first?'Start round':'Start new round'}</button></div>`);
+}
+function rulesModal(){
+  showModal(`<h2>How to play</h2>
+<p>Two players, 152 tiles (three suits numbered 1 to 9, winds, dragons, 8 flowers, 8 jokers). Each of you builds two Mahjong hands from the card at the same time.</p>
+<h3>Deal and trade</h3><ul><li>Each player gets 27 tiles. There's no Charleston.</li><li>Instead you may trade 0 to 6 tiles with Cleo once per deal. Pick tiles and tap Trade, or skip.</li><li>Home draws first. Home switches each deal.</li></ul>
+<h3>Two hands</h3><ul><li>Your rack tiles are free: any tile can go toward either hand until it's exposed.</li><li>When you call a discard you pick which hand the exposure belongs to. It stays with that hand.</li><li>Calls work as usual: a pung, kong, quint or sextet for an exposure, or any tile to finish a Mahjong.</li><li>Jokers fill groups of 3 or more, never singles or pairs. A discarded joker is dead.</li><li>On your turn you can swap a real tile for a joker in Cleo's exposures or your own, unless that hand is already declared. Glowing jokers are swappable.</li></ul>
+<h3>Declaring</h3><ul><li>Declare only on your own turn, after you draw or call. A declared hand is locked.</li><li>Declaring a hand that isn't finished costs 25 points, and you keep playing.</li><li>The round ends when someone declares both hands or the clock runs out. If the wall runs out first, declared hands keep their points and a new deal starts.</li></ul>
+<h3>Scoring</h3><ul><li>Each declared hand scores its card value. Unfinished hands score 0.</li><li>Bonuses per hand: one joker +10, no jokers +15 (not on pairs hands), concealed +10.</li><li>Both hands from the same card section +30. Both declared on the same turn before Cleo declares any +30.</li></ul>
+<p class="record">The hand card here is an original house list, not an official league card.</p>
+<div class="btns"><button data-act="close-rules">Back</button></div>`);
+}
+
+/* ================= input ================= */
+function tapTile(i){
+  const k=waiter&&waiter.kind;if(!k)return;const t=P(0).conc[i];
+  if(k==='trade'){if(t==='J')return;const j=UI.sel.indexOf(i);if(j>=0)UI.sel.splice(j,1);else if(UI.sel.length<6)UI.sel.push(i);}
+  else if(k==='turn'){if(UI.sel[0]===i)return discardSel();UI.sel=[i];}
+  render();
+}
+function discardSel(){if(waiter&&waiter.kind==='turn'&&UI.sel.length===1){const t=P(0).conc[UI.sel[0]];resolveWait('turn',{type:'discard',tile:t});}}
+let modalReturn=null;
+function startRound(){hideModal();G.started=true;G.startAt=Date.now();run(G.token);render();}
+const drag={on:false,from:-1,sx:0,sy:0,ghost:null,to:-1,suppress:false};
+const rackEl=document.getElementById('rack');
+rackEl.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('[data-i]');if(!t||e.button>0)return;
+  drag.from=+t.dataset.i;drag.sx=e.clientX;drag.sy=e.clientY;drag.on=false;drag.to=-1;
+});
+window.addEventListener('pointermove',e=>{
+  if(drag.from<0)return;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;
+    drag.on=true;const src=rackEl.querySelector(`[data-i="${drag.from}"]`);if(!src){drag.from=-1;return;}
+    drag.rects=[...rackEl.querySelectorAll('[data-i]')].map(el=>({i:+el.dataset.i,r:el.getBoundingClientRect(),el}));drag.ghost=src.cloneNode(true);drag.ghost.classList.add('ghost');drag.ghost.classList.remove('sel');drag.ghost.style.setProperty('--w',src.getBoundingClientRect().width+'px');document.body.appendChild(drag.ghost);src.classList.add('dragging');}
+  e.preventDefault();
+  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  const R=drag.rects;let to=-1;
+  const row=R.filter(o=>e.clientY>=o.r.top-8&&e.clientY<=o.r.bottom+8);
+  if(row.length){const hit=row.find(o=>e.clientX<o.r.left+o.r.width/2);to=hit?hit.i:row[row.length-1].i+1;}
+  else to=e.clientY<R[0].r.top?0:R.length;
+  const tiles=R.map(o=>o.el);
+  if(to!==drag.to){tiles.forEach(el=>el.classList.toggle('gap-before',+el.dataset.i===to&&to!==drag.from&&to!==drag.from+1));drag.to=to;}
+},{passive:false});
+window.addEventListener('pointerup',()=>{
+  if(drag.from<0)return;
+  if(drag.on){
+    drag.suppress=true;setTimeout(()=>{drag.suppress=false;},0);
+    const c=P(0).conc;let to=drag.to<0?drag.from:drag.to;
+    if(to!==drag.from&&to!==drag.from+1){const [t]=c.splice(drag.from,1);if(to>drag.from)to--;c.splice(to,0,t);UI.sel=[];}
+    if(drag.ghost)drag.ghost.remove();drag.ghost=null;render();
+  }
+  drag.from=-1;drag.on=false;
+});
+window.addEventListener('pointercancel',()=>{if(drag.ghost)drag.ghost.remove();drag.ghost=null;drag.from=-1;drag.on=false;render();});
+document.addEventListener('click',e=>{
+  if(drag.suppress)return;
+  const tile=e.target.closest('[data-i]');if(tile){tapTile(+tile.dataset.i);return;}
+  const sw=e.target.closest('[data-swap]');if(sw&&waiter&&waiter.kind==='turn'){const [oi,ai,ei]=sw.dataset.swap.split(':').map(Number);if(doSwap(P(0),oi,ai,ei)){UI.sel=[];render();}return;}
+  const df=e.target.closest('[data-diff]');if(df){SET.diff=df.dataset.diff;saveSet();document.querySelectorAll('[data-diff]').forEach(b=>b.setAttribute('aria-pressed',b===df));return;}
+  const mn=e.target.closest('[data-mins]');if(mn){SET.mins=+mn.dataset.mins;saveSet();document.querySelectorAll('[data-mins]').forEach(b=>b.setAttribute('aria-pressed',b===mn));return;}
+  const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
+  if(act==='sort'){sortHand(P(0),true);UI.sel=[];render();return;}
+  if(act==='trade')resolveWait('trade',UI.sel.map(i=>P(0).conc[i]));
+  else if(act==='discard')discardSel();
+  else if(act.startsWith('declare-'))resolveWait('turn',{type:'declare',area:+act.slice(8)});
+  else if(act==='claim-pass')resolveWait('claim',null);
+  else if(act.startsWith('claim-')){const o=UI.claim.opts[+act.slice(6)];resolveWait('claim',o);}
+  else if(act==='start'){if(G.started){if(G)G.ended=true;newRound();}G.diff=SET.diff;G.mins=SET.mins;startRound();}
+  else if(act==='again'){hideModal();newRound();startRound();}
+  else if(act==='setup')setupModal(false);
+  else if(act==='rules'){modalReturn='setup';rulesModal();}
+  else if(act==='close-rules'){if(modalReturn==='setup'){modalReturn=null;setupModal(!G.started);}else hideModal();}
+});
+document.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-i],[data-swap]')){e.preventDefault();e.target.click();}
+});
+$('#newBtn').onclick=()=>setupModal(false);
+$('#speedBtn').onclick=()=>{speed=speed===1?0.4:1;$('#speedBtn').textContent='Speed: '+(speed===1?'normal':'fast');};
+$('#rulesBtn').onclick=()=>{modalReturn=null;rulesModal();};
+$('#hintsBox').checked=UI.hints;
+$('#hintsBox').onchange=e=>{UI.hints=SET.hints=e.target.checked;saveSet();render();};
+setInterval(()=>{if(!G||!G.started||G.ended)return;renderHud();if(G.mins&&timeLeft()<=0)endRound('time');},500);
+
+window.__jt={get G(){return G},ALL,BASE,plan,dist,counts,newRound,startRound,DIFF};
+newRound();render();
+if(!AUTO)setupModal(true);
+})();
+</script>
