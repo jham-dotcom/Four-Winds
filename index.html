@@ -131,6 +131,31 @@ header h1 span{color:var(--text);font-weight:500;font-size:.95rem;margin-left:.5
 .cv{font-weight:700;font-variant-numeric:tabular-nums;font-size:.9rem}
 .legend{font-size:.75rem;color:var(--paper-muted);line-height:1.45}
 
+/* my card */
+.mycard{margin-left:auto;font-family:var(--body);font-size:.8rem;padding:.35em .8em;background:var(--ink);color:#fff}
+.minetag{font-size:.65rem;background:var(--brass);color:#2a1d05;border-radius:4px;padding:0 5px;letter-spacing:.04em;margin-left:6px}
+#card{max-height:none}
+@media (min-width:1021px){#card{max-height:62vh;overflow-y:auto;padding-right:4px}}
+.field{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.field label{font-weight:600;font-size:.88rem}
+.field input[type=text],.field input[type=number]{font:inherit;font-size:1.05rem;padding:.5em .6em;border:2px solid var(--paper-line);border-radius:8px;background:#fff;color:var(--ink);width:100%;max-width:420px}
+.field input:focus{outline:none;border-color:var(--ink)}
+.help{font-size:.8rem;color:var(--paper-muted);line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--display);font-weight:800;font-size:1.15rem;letter-spacing:.05em;background:#fff;border:2px solid var(--paper-line);border-radius:8px;padding:.25em .55em;color:var(--ink)}
+.chip.ca{color:var(--va);border-color:var(--va)} .chip.cb{color:var(--vb);border-color:var(--vb)} .chip.cc{color:var(--vc);border-color:var(--vc)}
+.chip.fixed{cursor:default;opacity:.8}
+.sheet .chip{background:#fff;color:var(--ink)} .sheet .chip.ca{color:var(--va)} .sheet .chip.cb{color:var(--vb)} .sheet .chip.cc{color:var(--vc)}
+.checks{display:flex;flex-wrap:wrap;gap:14px;font-size:.9rem}
+.checks label{display:flex;gap:6px;align-items:center}
+.msg{font-size:.85rem;font-weight:600}
+.msg.err{color:var(--crak)} .msg.ok{color:var(--bam)}
+.mylist{display:flex;flex-direction:column;gap:2px}
+.myrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--paper-line)}
+.myrow button{padding:.3em .7em;font-size:.8rem}
+.modeset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:480px){.modeset{grid-template-columns:minmax(0,1fr)}}
+textarea.backup{width:100%;min-height:70px;font:12px/1.4 ui-monospace,monospace;border:2px solid var(--paper-line);border-radius:8px;padding:6px}
 /* modal */
 [hidden]{display:none!important}
 .modal{position:fixed;inset:0;background:rgba(6,16,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
@@ -184,7 +209,7 @@ header h1 span{color:var(--text);font-weight:500;font-size:.95rem;margin-left:.5
     </section>
     <aside class="side">
       <div class="panel" id="hintPanel"><h2>Coach <small>best two hands for your tiles</small><label><input type="checkbox" id="hintsBox" checked> Show</label></h2><div class="near" id="near"></div></div>
-      <div class="panel"><h2>Hand card <small>house list</small></h2>
+      <div class="panel"><h2>Hand card <small id="cardLabel">house list</small><button type="button" id="myCardBtn" class="mycard">My card</button></h2>
         <div class="legend">Each color is a different suit, so red, green and blue mean three different suits of your choice. F flower, D dragon matching its suit, 0 Soap (white dragon) as a zero, NEWS winds. C means concealed: no exposures in that hand. Numbers on run and like-number lines can be any numbers that fit.</div>
         <div id="card"></div>
       </div>
@@ -293,39 +318,75 @@ function tileHTML(t,cls,attrs){
 }
 
 /* ================= hand card (original house list) ================= */
-const CARD=[
- {sec:'Year 2026',hands:[
+// Notation: F4 flowers; N/E/W/S/R/G/Z + count (Z = Soap/zero); D<var><count> dragon matching suit var;
+// <digit|x|x1..><var><count> number tile; '+' joins groups shown as one block. Vars a/b/c = different suits.
+const HOUSE=[
+ {sec:'2026',hands:[
   {p:'F4 2a1+Z1+2a1+6a1 2b3 6b3',v:25,n:'2026 in one suit, 2s and 6s in a second suit'},
   {p:'2a3 Z3 2b4 6b4',v:25,n:'Any 2 suits. Soaps count as zeros'},
-  {p:'N1+E1+W1+S1 2a1+Z1+2a1+6a1 Da4 F2',v:30,c:1,n:'Dragons match the 2026 suit'}]},
- {sec:'Evens',hands:[
+  {p:'F2 2a4 Z4 2b2 6b2',v:25,n:'Any 2 suits'},
+  {p:'F3 2a1+Z1+2a1+6a1 Da3 Db4',v:30,n:'2026 in any suit with two other dragons'},
+  {p:'N1+E1+W1+S1 2a1+Z1+2a1+6a1 Da4 F2',v:30,c:1,n:'Dragons match the 2026 suit'},
+  {p:'2a1+Z1+2a1+6a1 2b1+Z1+2b1+6b1 2c1+Z1+2c1+6c1 F2',v:40,c:1,n:'2026 in all 3 suits'}]},
+ {sec:'2468',hands:[
   {p:'2a3 4a3 6a4 8a4',v:25,n:'Any 1 suit'},
-  {p:'2a2 4a2 6a3 8a3 Da4',v:25,n:'Any 1 suit with its dragon'},
+  {p:'2a4 4a4 6b4 8b2',v:25,n:'Any 2 suits'},
+  {p:'F4 2a3 4b4 6c3',v:25,n:'Any 3 suits'},
   {p:'F2 2a4 4b4 8c4',v:25,n:'Any 3 suits'},
+  {p:'2a2 4a2 6a3 8a3 Da4',v:25,n:'Any 1 suit with its dragon'},
   {p:'F3 2a2 4a2 6a2 8a2 Da3',v:35,c:1,n:'Any 1 suit with its dragon'}]},
- {sec:'Like numbers',hands:[
+ {sec:'Any like numbers',hands:[
   {p:'xa3 xb3 xc4 F4',v:25,n:'Any one number in all 3 suits'},
+  {p:'F3 xa4 xb4 xc3',v:25,n:'Any one number in all 3 suits'},
+  {p:'F2 xa4 Da4 xb4',v:25,n:'Any one number in 2 suits, dragon matches the first'},
   {p:'xa4 Da2 xb4 Db2 xc2',v:30,n:'Any one number, dragons match'}]},
- {sec:'Runs',hands:[
-  {p:'xa3 x1a3 x2a4 x3a4',v:25,n:'Any 4 numbers in a row, 1 suit'},
-  {p:'F2 xa4 x1b4 x2c4',v:25,n:'Any 3 numbers in a row, 3 suits'},
-  {p:'xa3 x1a4 x2a5 F2',v:40,n:'Any 3 numbers in a row, 1 suit'},
-  {p:'F2 xa2 x1a2 x2a2 x3a2 x4a2 x5a2',v:50,c:1,n:'Any 6 numbers in a row, 1 suit'}]},
- {sec:'Odds',hands:[
-  {p:'1a3 3a3 5b4 7b4',v:25,n:'Any 2 suits'},
-  {p:'F4 5a4 7b4 9c2',v:25,n:'Any 3 suits'},
-  {p:'1a2 3a2 5a2 7a2 9a2 Da4',v:30,c:1,n:'Any 1 suit with its dragon'}]},
- {sec:'Threes, sixes, nines',hands:[
-  {p:'3a3 6b3 9c4 F4',v:25,n:'Any 3 suits'},
-  {p:'F2 3a4 6a2 9a4 Da2',v:30,n:'Any 1 suit with its dragon'}]},
- {sec:'Winds and dragons',hands:[
-  {p:'N4 E3 W3 S4',v:25,n:'Winds only'},
-  {p:'F2 N3 S3 Da3 Db3',v:25,n:'Any 2 different dragons'},
-  {p:'N2 E2 W2 S2 R2 G2 Z2',v:50,c:1,n:'Seven pairs'}]},
+ {sec:'Addition',hands:[
+  {p:'F2 1a4 6a4 7a4',v:25,n:'1 + 6 = 7 in one suit'},
+  {p:'F2 2a4 5b4 7c4',v:25,n:'2 + 5 = 7 in 3 suits'},
+  {p:'F2 3a4 6a4 9a4',v:25,n:'3 + 6 = 9 in one suit'},
+  {p:'F4 4a3 4b3 8c4',v:25,n:'4 + 4 = 8 in 3 suits'},
+  {p:'F2 1a4 7b4 8a4',v:30,n:'1 + 7 = 8, the 7s in a second suit'}]},
  {sec:'Quints',hands:[
   {p:'xa5 Da4 x1a5',v:45,n:'Any 2 numbers in a row, 1 suit, matching dragon'},
-  {p:'F4 xa5 xb5',v:45,n:'Any one number in 2 suits'}]},
+  {p:'F4 xa5 xb5',v:45,n:'Any one number in 2 suits'},
+  {p:'F2 xa5 x1b2 x2c5',v:45,n:'Any 3 numbers in a row, 3 suits'},
+  {p:'F4 N5 S5',v:40,n:'Quints of North and South'}]},
+ {sec:'Consecutive run',hands:[
+  {p:'xa3 x1a3 x2a4 x3a4',v:25,n:'Any 4 numbers in a row, 1 suit'},
+  {p:'F3 xa3 x1a4 x2a4',v:25,n:'Any 3 numbers in a row, 1 suit'},
+  {p:'F2 xa4 x1b4 x2c4',v:25,n:'Any 3 numbers in a row, 3 suits'},
+  {p:'xa4 x1b4 x2a3 x3b3',v:25,n:'Any 4 numbers in a row, 2 suits alternating'},
+  {p:'xa1+x1a1+x2a1+x3a1+x4a1 Da3 x2b3 x2c3',v:30,n:'Any 5 in a row, middle number in the other suits'},
+  {p:'xa3 x1a4 x2a5 F2',v:40,n:'Any 3 numbers in a row, 1 suit'}]},
+ {sec:'13579',hands:[
+  {p:'1a3 3a3 5b4 7b4',v:25,n:'Any 2 suits'},
+  {p:'1a3 3a4 5a4 7a3',v:25,n:'Any 1 suit'},
+  {p:'F3 5a4 7a4 9a3',v:25,n:'Any 1 suit'},
+  {p:'F2 1a4 3b4 5c4',v:25,n:'Any 3 suits'},
+  {p:'F4 5a4 7b4 9c2',v:25,n:'Any 3 suits'},
+  {p:'1a2 3a2 5a2 7a2 9a2 Da4',v:30,c:1,n:'Any 1 suit with its dragon'}]},
+ {sec:'Winds and dragons',hands:[
+  {p:'N4 E3 W3 S4',v:25,n:'Winds only'},
+  {p:'N3 E4 W4 S3',v:25,n:'Winds only'},
+  {p:'F2 E4 W4 Da4',v:25,n:'East, West and any dragon'},
+  {p:'F2 N3 S3 Da3 Db3',v:25,n:'Any 2 different dragons'},
+  {p:'F4 Da4 Db3 Dc3',v:30,n:'All 3 dragons'},
+  {p:'N1+E1+W1+S1 Da3 Db3 Dc4',v:30,n:'One of each wind and all 3 dragons'}]},
+ {sec:'369',hands:[
+  {p:'3a3 6b3 9c4 F4',v:25,n:'Any 3 suits'},
+  {p:'F4 3a4 6a3 9a3',v:25,n:'Any 1 suit'},
+  {p:'F2 3a4 6b4 9c4',v:25,n:'Any 3 suits'},
+  {p:'3a3 6a3 9a4 Da4',v:25,n:'Any 1 suit with its dragon'},
+  {p:'F2 3a4 6a2 9a4 Da2',v:30,n:'Any 1 suit with its dragon'}]},
+ {sec:'Singles and pairs',hands:[
+  {p:'N2 E2 W2 S2 R2 G2 Z2',v:50,c:1,n:'Pairs of every wind and dragon'},
+  {p:'F2 xa2 x1a2 x2a2 x3a2 x4a2 x5a2',v:50,c:1,n:'Any 6 numbers in a row, 1 suit'},
+  {p:'F2 1a2 3a2 5a2 7a2 9a2 Da2',v:50,c:1,n:'Odd pairs in 1 suit with its dragon'},
+  {p:'F2 xa2 xb2 xc2 x1a2 x1b2 x1c2',v:50,c:1,n:'Any 2 numbers in a row, in all 3 suits'},
+  {p:'F2 3a2 6a2 9a2 3b2 6b2 9b2',v:50,c:1,n:'369 pairs in 2 suits'},
+  {p:'N1+E1+W1+S1 2a1+Z1+2a1+6a1 F2 2b2 6b2',v:50,c:1,n:'Winds and 2026 singles, pairs in a second suit'}]},
 ];
+let CARD=[],ALL=[],BASE=[],MYHANDS=[];
 function parseTok(tok){
   let m;
   if((m=tok.match(/^([FNEWSRGZ])(\d)$/)))return{k:'fix',t:m[1],n:+m[2]};
@@ -334,11 +395,10 @@ function parseTok(tok){
   throw new Error('bad token '+tok);
 }
 let HID=0;
-CARD.forEach(s=>s.hands.forEach(h=>{h.id=HID++;h.sec=s.sec;h.blocks=h.p.split(' ').map(b=>b.split('+').map(parseTok));h.pairsOnly=h.blocks.flat().every(g=>g.n<3);}));
 function perms(arr,k){if(k===0)return[[]];const out=[];arr.forEach((a,i)=>{perms(arr.filter((_,j)=>j!==i),k-1).forEach(p=>out.push([a,...p]));});return out;}
-const ALL=[];
-for(const s of CARD)for(const h of s.hands){
-  const gs=h.blocks.flat();
+function prepHand(h){h.id=HID++;h.blocks=h.p.split(' ').map(b=>b.split('+').map(parseTok));h.pairsOnly=h.blocks.flat().every(g=>g.n<3);h.size=h.blocks.flat().reduce((a,g)=>a+g.n,0);return h;}
+function expandHand(h){
+  const out=[];const gs=h.blocks.flat();
   const vars=[...new Set(gs.filter(g=>g.v).map(g=>g.v))].sort();
   const usesX=gs.some(g=>g.x),maxOff=Math.max(0,...gs.filter(g=>g.x).map(g=>g.off));
   const xs=usesX?Array.from({length:9-maxOff},(_,i)=>i+1):[0];
@@ -348,8 +408,36 @@ for(const s of CARD)for(const h of s.hands){
     const groups=gs.map(g=>({tile:g.k==='fix'?g.t:g.k==='drag'?DRAGON_OF[vm[g.v]]:(g.x?x+g.off:g.num)+vm[g.v],size:g.n}));
     const sig=groups.map(g=>g.tile+g.size).join(',');
     if(seen.has(sig))continue;seen.add(sig);
-    ALL.push({h,groups});
+    if(!feasible(groups))continue;
+    out.push({h,groups});
   }
+  return out;
+}
+function feasible(groups){
+  const non={},tot={};
+  for(const g of groups){tot[g.tile]=(tot[g.tile]||0)+g.size;if(g.size<3)non[g.tile]=(non[g.tile]||0)+g.size;}
+  let extra=0;
+  for(const t in tot){const sup=SUPPLY[t]||0;if((non[t]||0)>sup)return false;extra+=Math.max(0,tot[t]-sup);}
+  return extra<=8;
+}
+// Build the active card from the house list and/or the player's own hands
+function rebuildCard(){
+  HID=0;
+  const mode=(SET.cardMode==='mine'&&!MYHANDS.length)?'house':SET.cardMode||'house';
+  const secs=[];
+  if(mode!=='mine')for(const s of HOUSE)secs.push({sec:s.sec,mine:false,hands:s.hands.map(h=>({...h,sec:s.sec}))});
+  if(mode!=='house'){
+    const by={};
+    for(const m of MYHANDS){(by[m.sec]||(by[m.sec]={sec:m.sec,mine:true,hands:[]})).hands.push({p:m.p,v:m.v,c:m.c,n:esc(m.typed)+(m.any?' · any numbers':''),sec:m.sec,mine:true});}
+    secs.push(...Object.values(by));
+  }
+  CARD=[];ALL=[];
+  for(const s of secs){
+    const hands=[];
+    for(const h of s.hands){try{prepHand(h);}catch(e){continue;}if(h.size!==14){console.warn('hand is not 14 tiles',h.p);continue;}const ex=expandHand(h);if(!ex.length)continue;hands.push(h);ALL.push(...ex);}
+    if(hands.length)CARD.push({sec:s.sec,mine:s.mine,hands});
+  }
+  BASE=fitTargets([]);
 }
 function needOf(groups){
   const m={};
@@ -373,7 +461,36 @@ function fitTargets(exps){
   }
   return out;
 }
-const BASE=fitTargets([]);
+// Turn a hand typed the way a card prints it ("FFFF 2026 222 666") into the game's notation.
+// colors: one of 'a','b','c' per block (the card's ink colors). any: numbers are relative (like numbers / runs).
+function typedToHand(text,colors,any){
+  const blocks=text.toUpperCase().replace(/[^0-9A-Z]+/g,' ').trim().split(' ').filter(Boolean);
+  if(!blocks.length)return{error:'Type a hand, for example FFFF 2026 222 666.'};
+  const bad=text.toUpperCase().replace(/[^A-Z]/g,'').replace(/[FNEWSD]/g,'');
+  if(bad)return{error:`"${bad[0]}" isn't a tile letter. Use F for flowers, N E W S for winds, D for a dragon and 0 for Soap.`,blocks};
+  const digits=blocks.join('').replace(/[^1-9]/g,'').split('').map(Number);
+  const min=digits.length?Math.min(...digits):1;
+  const toks=[];let total=0;
+  blocks.forEach((b,i)=>{
+    const col=colors[i]||'a';const runs=b.match(/(.)\1*/g);
+    toks.push(runs.map(r=>{
+      const c=r[0],n=r.length;total+=n;
+      if(n>9)return'';
+      if(c==='0')return'Z'+n;
+      if('FNEWS'.includes(c))return c+n;
+      if(c==='D')return'D'+col+n;
+      const d=+c;return(any?'x'+((d-min)||''):String(d))+col+n;
+    }).join('+'));
+  });
+  if(total!==14)return{error:`That hand has ${total} tiles. A hand needs exactly 14.`,blocks};
+  const p=toks.join(' ');
+  let h;try{h=prepHand({p,v:25,sec:'check'});}catch(e){return{error:'Some groups are too long. Check the hand.',blocks};}
+  const ex=expandHand(h);
+  if(!ex.length)return{error:"That hand can't be built from a mahjong set. Check the counts and colors.",blocks};
+  return{p,blocks,example:ex[0]};
+}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function colorable(b){return /[1-9D]/.test(b.toUpperCase());}
 function counts(conc){const c={};for(const t of conc)c[t]=(c[t]||0)+1;return c;}
 // tiles still missing, after using naturals then jokers. unseen (optional) adds a penalty for slots that can no longer be filled.
 function dist(need,cnt,jk,unseen){
@@ -402,11 +519,14 @@ const DIFF={
 const $=s=>document.querySelector(s);
 let G=null,waiter=null,speed=1,AUTO=!!window.__AUTO;
 const UI={sel:[],fresh:{},claim:null,hints:true};
-const SET={diff:'medium',mins:20,hints:true};
+const SET={diff:'medium',mins:20,hints:true,cardMode:'house'};
 let record={};
 try{const s=JSON.parse(localStorage.getItem('jt2-settings')||'null');if(s)Object.assign(SET,s);record=JSON.parse(localStorage.getItem('jt2-record')||'{}')||{};}catch(e){}
 function saveSet(){try{localStorage.setItem('jt2-settings',JSON.stringify(SET));localStorage.setItem('jt2-record',JSON.stringify(record));}catch(e){}}
 UI.hints=SET.hints;
+try{MYHANDS=JSON.parse(localStorage.getItem('jt2-myhands')||'[]')||[];}catch(e){MYHANDS=[];}
+function saveMine(){try{localStorage.setItem('jt2-myhands',JSON.stringify(MYHANDS));return true;}catch(e){return false;}}
+rebuildCard();
 const P=i=>G.players[i];
 const opp=i=>1-i;
 function sortHand(p,force){if(p.id===0&&!force&&!AUTO&&G&&G.phase!=='deal')return;p.conc.sort((a,b)=>sortKey(a)-sortKey(b));}
@@ -716,7 +836,8 @@ function patternHTML(h){
     return `<span class="${cls}">${ch.repeat(g.n)}</span>`;}).join('')+'</span>').join('')}</span>`;
 }
 function renderCard(ids){
-  $('#card').innerHTML=CARD.map(s=>`<div class="cardsec">${s.sec}</div>`+s.hands.map(h=>`<div class="crow${ids.has(h.id)?' hl':''}">${patternHTML(h)}<span class="cx">${h.c?'C':'X'}</span><span class="cv">${h.v}</span><span class="cnote">${h.n}</span></div>`).join('')).join('');
+  $('#cardLabel').textContent={house:'house list',mine:'your hands',both:'house list + your hands'}[(SET.cardMode==='mine'&&!MYHANDS.length)?'house':SET.cardMode||'house'];
+  $('#card').innerHTML=CARD.map(s=>`<div class="cardsec">${esc(s.sec)}${s.mine?' <span class="minetag">my card</span>':''}</div>`+s.hands.map(h=>`<div class="crow${ids.has(h.id)?' hl':''}">${patternHTML(h)}<span class="cx">${h.c?'C':'X'}</span><span class="cv">${h.v}</span><span class="cnote">${h.n}</span></div>`).join('')).join('');
 }
 function targetTiles(x,exps,view){
   return exps.map(e=>`<span class="ng">${e.tiles.map(t=>tileHTML(t,'tiny')).join('')}</span>`).join('')+
@@ -812,6 +933,47 @@ function setupModal(first){
   <h3>Round clock</h3><div class="choice">${[[10,'10 minutes','Quick drill'],[20,'20 minutes','Standard round'],[0,'No timer','Ends at the wall or a double']].map(([m,l,s])=>`<button type="button" data-mins="${m}" aria-pressed="${m===SET.mins}"><strong>${l}</strong><small>${s}</small></button>`).join('')}</div>
   <div class="btns"><button type="button" data-act="rules">How to play</button><button class="primary" type="button" data-act="start">${first?'Start round':'Start new round'}</button></div>`);
 }
+const SECTIONS=['2026','2468','Any like numbers','Addition','Quints','Consecutive run','13579','Winds and dragons','369','Singles and pairs'];
+const ED={colors:[],any:false,conc:false};
+function myCardModal(){
+  const mode=SET.cardMode||'house';
+  showModal(`<h2>My card</h2>
+  <p>Type hands from your own card so you can practice them here. They're saved on this device.</p>
+  <h3>Play with</h3>
+  <div class="modeset choice">${[['house','House list','The hands built into the game'],['mine','My hands only',MYHANDS.length?MYHANDS.length+' hand'+(MYHANDS.length>1?'s':'')+' typed in':'Add some hands first'],['both','Both','Everything together']].map(([k,l,d])=>`<button type="button" data-mode="${k}" aria-pressed="${k===mode}"><strong>${l}</strong><small>${d}</small></button>`).join('')}</div>
+  <h3>Add a hand</h3>
+  <div class="field"><label for="hSec">Section</label><input type="text" id="hSec" list="secList" placeholder="For example 2468" value="${esc(ED.sec)}"><datalist id="secList">${SECTIONS.map(x=>`<option value="${x}">`).join('')}</datalist></div>
+  <div class="field"><label for="hText">The hand, as printed on the card</label><input type="text" id="hText" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FFFF 2026 222 666" value="${esc(ED.text)}">
+   <span class="help">Leave a space between groups. Use F for flowers, N E W S for winds, D for a dragon and 0 for Soap.</span></div>
+  <div class="field"><label>Colors</label><div class="chips" id="hChips"></div><span class="help">Tap a group to change its color to match the card. Same color means same suit; different colors mean different suits.</span></div>
+  <div class="checks"><label><input type="checkbox" id="hAny" ${ED.any?'checked':''}> Numbers can be any (like-number or "any consecutive" hands)</label><label><input type="checkbox" id="hConc" ${ED.conc?'checked':''}> Concealed (C)</label></div>
+  <div class="field"><label for="hVal">Points</label><input type="number" id="hVal" min="10" max="200" step="5" value="${ED.v||25}" style="max-width:120px"></div>
+  <div class="field"><span class="msg" id="hMsg"></span><div class="row" id="hEx"></div></div>
+  <div class="btns" style="justify-content:flex-start;margin-top:4px"><button class="primary" type="button" data-act="addhand">Add to my card</button></div>
+  <h3>My hands (${MYHANDS.length})</h3>
+  <div class="mylist">${MYHANDS.length?MYHANDS.map((m,i)=>`<div class="myrow"><span>${patternHTML(prepHand({p:m.p,v:m.v}))}<span class="help">${esc(m.sec)}${m.any?' · any numbers':''}${m.c?' · concealed':''}</span></span><span class="cv">${m.v}</span><button type="button" data-del="${i}">Remove</button></div>`).join(''):'<p class="help">No hands yet. Add your first one above.</p>'}</div>
+  <h3>Move your card to another device</h3>
+  <p class="help">Copy this text and paste it into the same box on another phone or computer, then tap Load.</p>
+  <textarea class="backup" id="hBackup" spellcheck="false">${MYHANDS.length?esc(JSON.stringify(MYHANDS)):''}</textarea>
+  <div class="btns" style="justify-content:flex-start"><button type="button" data-act="copycard">Copy</button><button type="button" data-act="loadcard">Load</button></div>
+  <p class="help">Changes to the card start with your next round.</p>
+  <div class="btns"><button class="primary" type="button" data-act="close-mycard">Done</button></div>`);
+  edUpdate();
+}
+function edUpdate(){
+  const text=$('#hText').value;ED.text=text;
+  const blocks=text.toUpperCase().replace(/[^0-9A-Z]+/g,' ').trim().split(' ').filter(Boolean);
+  ED.colors.length=Math.max(ED.colors.length,blocks.length);
+  $('#hChips').innerHTML=blocks.length?blocks.map((b,i)=>colorable(b)?`<button type="button" class="chip c${ED.colors[i]||'a'}" data-chip="${i}" aria-label="Group ${b}, tap to change color">${b}</button>`:`<span class="chip fixed">${b}</span>`).join(''):'<span class="help">Groups appear here as you type.</span>';
+  ED.any=$('#hAny').checked;ED.conc=$('#hConc').checked;
+  const r=typedToHand(text,ED.colors,ED.any);
+  const msg=$('#hMsg');
+  if(!text.trim()){msg.className='msg';msg.textContent='';$('#hEx').innerHTML='';return r;}
+  if(r.error){msg.className='msg err';msg.textContent=r.error;$('#hEx').innerHTML='';return r;}
+  msg.className='msg ok';msg.textContent='Looks good. One way to build it:';
+  $('#hEx').innerHTML=r.example.groups.map(g=>`<span class="exp">${Array(g.size).fill(tileHTML(g.tile,'mini')).join('')}</span>`).join('');
+  return r;
+}
 function rulesModal(){
   showModal(`<h2>How to play</h2>
 <p>Two players, 152 tiles (three suits numbered 1 to 9, winds, dragons, 8 flowers, 8 jokers). Each of you builds two Mahjong hands from the card at the same time.</p>
@@ -870,7 +1032,19 @@ document.addEventListener('click',e=>{
   const sw=e.target.closest('[data-swap]');if(sw&&waiter&&waiter.kind==='turn'){const [oi,ai,ei]=sw.dataset.swap.split(':').map(Number);if(doSwap(P(0),oi,ai,ei)){UI.sel=[];render();}return;}
   const df=e.target.closest('[data-diff]');if(df){SET.diff=df.dataset.diff;saveSet();document.querySelectorAll('[data-diff]').forEach(b=>b.setAttribute('aria-pressed',b===df));return;}
   const mn=e.target.closest('[data-mins]');if(mn){SET.mins=+mn.dataset.mins;saveSet();document.querySelectorAll('[data-mins]').forEach(b=>b.setAttribute('aria-pressed',b===mn));return;}
+  const chip=e.target.closest('[data-chip]');if(chip){const i=+chip.dataset.chip;ED.colors[i]={a:'b',b:'c',c:'a'}[ED.colors[i]||'a'];edUpdate();return;}
+  const md=e.target.closest('[data-mode]');if(md){SET.cardMode=md.dataset.mode;saveSet();document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===md));rebuildCard();render();return;}
+  const del=e.target.closest('[data-del]');if(del){MYHANDS.splice(+del.dataset.del,1);saveMine();rebuildCard();render();myCardModal();return;}
   const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;
+  if(act==='addhand'){const r=edUpdate();if(r.error||!r.p){if(!r.error){$('#hMsg').className='msg err';$('#hMsg').textContent='Type a hand first.';}return;}
+    const sec=($('#hSec').value||'').trim()||'My hands';const v=Math.max(5,Math.min(500,parseInt($('#hVal').value,10)||25));
+    MYHANDS.push({sec,typed:ED.text.trim().toUpperCase().replace(/\s+/g,' '),colors:ED.colors.slice(0,r.blocks.length),any:ED.any,c:ED.conc?1:0,v,p:r.p});
+    if(!saveMine()){$('#hMsg').className='msg err';$('#hMsg').textContent="This browser won't save hands (private mode?). They'll last until you close the page.";}
+    if(!SET.cardMode||SET.cardMode==='house'){SET.cardMode='both';saveSet();}
+    ED.text='';ED.colors=[];ED.any=false;ED.conc=false;ED.sec=sec;ED.v=v;rebuildCard();render();myCardModal();$('#hText').focus();return;}
+  if(act==='copycard'){const ta=$('#hBackup');ta.select();try{navigator.clipboard.writeText(ta.value).catch(()=>{});}catch(err){}b.textContent='Copied';return;}
+  if(act==='loadcard'){try{const arr=JSON.parse($('#hBackup').value);if(!Array.isArray(arr))throw 0;const ok=arr.filter(m=>m&&typeof m.p==='string'&&typeof m.sec==='string'&&!typedToHand(m.typed||'',m.colors||[],m.any).error);MYHANDS=ok.map(m=>({sec:m.sec,typed:m.typed,colors:m.colors||[],any:!!m.any,c:m.c?1:0,v:+m.v||25,p:typedToHand(m.typed,m.colors||[],m.any).p}));saveMine();rebuildCard();render();myCardModal();}catch(err){b.textContent="Couldn't read that";}return;}
+  if(act==='close-mycard'){hideModal();return;}
   if(act==='sort'){sortHand(P(0),true);UI.sel=[];render();return;}
   if(act==='trade')resolveWait('trade',UI.sel.map(i=>P(0).conc[i]));
   else if(act==='discard')discardSel();
@@ -890,10 +1064,13 @@ $('#newBtn').onclick=()=>setupModal(false);
 $('#speedBtn').onclick=()=>{speed=speed===1?0.4:1;$('#speedBtn').textContent='Speed: '+(speed===1?'normal':'fast');};
 $('#rulesBtn').onclick=()=>{modalReturn=null;rulesModal();};
 $('#hintsBox').checked=UI.hints;
+$('#myCardBtn').onclick=()=>myCardModal();
+document.addEventListener('input',e=>{if(e.target.matches('#hText,#hAny,#hConc'))edUpdate();if(e.target.id==='hSec')ED.sec=e.target.value;if(e.target.id==='hVal')ED.v=e.target.value;});
+document.addEventListener('change',e=>{if(e.target.matches('#hAny,#hConc'))edUpdate();});
 $('#hintsBox').onchange=e=>{UI.hints=SET.hints=e.target.checked;saveSet();render();};
 setInterval(()=>{if(!G||!G.started||G.ended)return;renderHud();if(G.mins&&timeLeft()<=0)endRound('time');},500);
 
-window.__jt={get G(){return G},ALL,BASE,plan,dist,counts,newRound,startRound,DIFF};
+window.__jt={get G(){return G},get ALL(){return ALL},get BASE(){return BASE},get CARD(){return CARD},typedToHand,rebuildCard,get MYHANDS(){return MYHANDS},set MYHANDS(v){MYHANDS=v},SET,plan,dist,counts,newRound,startRound,DIFF};
 newRound();render();
 if(!AUTO)setupModal(true);
 })();
